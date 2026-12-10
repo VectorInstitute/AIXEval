@@ -27,6 +27,13 @@ from aixeval.scorecard.profile import (
 )
 
 
+__all__ = [
+    "LOWER_IS_BETTER_METRICS",
+    "reband_profile",
+    "reband_results",
+    "with_hard_stop_cutoff",
+]
+
 # Metrics graded lower-is-better (scorer calls apply_grade(higher_is_better=False)).
 # A scored row doesn't carry its own direction, so reband needs this list to re-derive
 # grade correctly. Checked against the real scorer source in test_reband.py: if a
