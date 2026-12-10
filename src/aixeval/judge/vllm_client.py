@@ -11,15 +11,21 @@ from __future__ import annotations
 import os
 from typing import Any
 
-import openai
 from dotenv import load_dotenv
-from openai.types.chat import (
-    ChatCompletionContentPartImageParam,
-    ChatCompletionContentPartTextParam,
-    ChatCompletionUserMessageParam,
-)
 
+from aixeval._optional import raise_missing_extra
 from aixeval.judge.image_encoding import guess_mime_type, read_image_base64
+
+
+try:
+    import openai
+    from openai.types.chat import (
+        ChatCompletionContentPartImageParam,
+        ChatCompletionContentPartTextParam,
+        ChatCompletionUserMessageParam,
+    )
+except ModuleNotFoundError as exc:
+    raise_missing_extra(exc, package="openai", extra="openai")
 
 
 BASE_URL_ENV_VAR = "VLLM_BASE_URL"

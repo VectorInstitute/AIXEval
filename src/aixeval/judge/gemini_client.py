@@ -7,10 +7,19 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 
+from aixeval._optional import raise_missing_extra
 from aixeval.judge.image_encoding import guess_mime_type
+
+
+try:
+    # Import by full path: `from google import genai` raises a plain
+    # ImportError (not ModuleNotFoundError) when another package, such as
+    # protobuf, has already installed the `google` namespace.
+    import google.genai as genai  # noqa: PLR0402 (see comment above)
+    from google.genai import types
+except ModuleNotFoundError as exc:
+    raise_missing_extra(exc, package="google.genai", extra="gemini")
 
 
 DEFAULT_MODEL = "gemini-flash-latest"

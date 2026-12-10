@@ -54,9 +54,9 @@ jobs:
           python-version-file: ".python-version"
 
       - name: Install the project
-        # Streamlit lives in the opt-in `ui` group. Without it,
+        # Every extra (providers, metrics, inspect, ui). Without `ui`,
         # tests/test_ui_app.py importorskip and never run in CI.
-        run: uv sync --all-extras --dev --group ui
+        run: uv sync --all-extras --dev
 
       - name: Install dependencies and check code
         run: |

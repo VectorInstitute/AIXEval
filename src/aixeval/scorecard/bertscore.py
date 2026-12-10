@@ -107,7 +107,12 @@ def _default_scorer(cands: list[str], refs: list[str]) -> tuple[Any, Any, Any]:
     """
     import sys  # noqa: PLC0415
 
-    import bert_score.score  # noqa: F401, PLC0415 (heavy import; used via sys.modules below)
+    from aixeval._optional import raise_missing_extra  # noqa: PLC0415
+
+    try:
+        import bert_score.score  # noqa: F401, PLC0415 (heavy import; used via sys.modules below)
+    except ModuleNotFoundError as exc:
+        raise_missing_extra(exc, package="bert_score", extra="metrics")
 
     # bert_score/__init__.py does `from .score import score`, which rebinds
     # the `bert_score.score` attribute to that function, so `import

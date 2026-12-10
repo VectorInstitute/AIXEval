@@ -7,11 +7,7 @@ from collections.abc import Callable
 
 from dotenv import load_dotenv
 
-from aixeval.judge.client import ClaudeClient
-from aixeval.judge.gemini_client import GeminiClient
-from aixeval.judge.openai_client import OpenAIClient
 from aixeval.judge.provider import Provider
-from aixeval.judge.vllm_client import VLLMClient
 
 
 PROVIDER_ENV_VAR = "JUDGE_PROVIDER"
@@ -31,11 +27,39 @@ _DEFAULT_MODELS: dict[str, str] = {
     # running anything, so JUDGE_MODEL_VLLM must always be set explicitly
     # rather than silently defaulting to a model that likely isn't deployed.
 }
+
+
+# Each builder imports its own client module, so an uninstalled provider
+# SDK (an optional extra) is only an error when that provider is chosen.
+def _build_anthropic(model: str) -> Provider:
+    from aixeval.judge.client import ClaudeClient  # noqa: PLC0415
+
+    return ClaudeClient(model=model)
+
+
+def _build_openai(model: str) -> Provider:
+    from aixeval.judge.openai_client import OpenAIClient  # noqa: PLC0415
+
+    return OpenAIClient(model=model)
+
+
+def _build_gemini(model: str) -> Provider:
+    from aixeval.judge.gemini_client import GeminiClient  # noqa: PLC0415
+
+    return GeminiClient(model=model)
+
+
+def _build_vllm(model: str) -> Provider:
+    from aixeval.judge.vllm_client import VLLMClient  # noqa: PLC0415
+
+    return VLLMClient(model=model)
+
+
 _BUILDERS: dict[str, Callable[[str], Provider]] = {
-    "anthropic": lambda model: ClaudeClient(model=model),
-    "openai": lambda model: OpenAIClient(model=model),
-    "gemini": lambda model: GeminiClient(model=model),
-    "vllm": lambda model: VLLMClient(model=model),
+    "anthropic": _build_anthropic,
+    "openai": _build_openai,
+    "gemini": _build_gemini,
+    "vllm": _build_vllm,
 }
 
 
@@ -85,6 +109,9 @@ def build_client(provider: str, model: str | None = None) -> Provider:
     ValueError
         ``provider`` is not one this toolkit knows, or it has no
         default model (``vllm``) and none was given or set in its env var.
+    ModuleNotFoundError
+        The provider's SDK is not installed; the message names the
+        ``aixeval[...]`` extra to install.
     NotImplementedError
         The named provider is known but has no client wired up
         (defensive only; every declared provider currently is).

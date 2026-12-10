@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import os
 
-import openai
 from dotenv import load_dotenv
-from openai.types.responses import EasyInputMessageParam, ResponseInputImageParam, ResponseInputTextParam
 
+from aixeval._optional import raise_missing_extra
 from aixeval.judge.image_encoding import guess_mime_type, read_image_base64
+
+
+try:
+    import openai
+    from openai.types.responses import EasyInputMessageParam, ResponseInputImageParam, ResponseInputTextParam
+except ModuleNotFoundError as exc:
+    raise_missing_extra(exc, package="openai", extra="openai")
 
 
 DEFAULT_MODEL = "gpt-5.5"

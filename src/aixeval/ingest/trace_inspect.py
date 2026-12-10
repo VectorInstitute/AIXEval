@@ -75,10 +75,17 @@ def read_inspect_eval(
     Raises
     ------
     ValueError
-        Not a zip archive, it has no ``samples/*.json`` entries, or it
-        exceeds one of the size/entry caps.
+        Not a zip archive, it has no ``samples/*.json`` entries, it
+        exceeds one of the size/entry caps, or it is Zstandard-compressed
+        and the ``aixeval[inspect]`` extra is not installed.
     """
-    import zipfile_zstd  # noqa: F401,PLC0415 (side effect: registers Zstd with zipfile)
+    zstd_available = True
+    try:
+        import zipfile_zstd  # noqa: F401,PLC0415 (side effect: registers Zstd with zipfile)
+    except ModuleNotFoundError:
+        # Optional (aixeval[inspect]): Deflate-compressed archives still read
+        # fine; only a Zstandard-compressed one needs it (handled below).
+        zstd_available = False
 
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -100,6 +107,12 @@ def read_inspect_eval(
                 samples.append(json.loads(raw))
     except zipfile.BadZipFile as exc:
         msg = "not a valid .eval file (expected a zip archive)"
+        raise ValueError(msg) from exc
+    except NotImplementedError as exc:
+        # zipfile raises this for a compression method it has no codec for.
+        if zstd_available:
+            raise
+        msg = "this .eval file uses Zstandard compression; install it with: pip install 'aixeval[inspect]'"
         raise ValueError(msg) from exc
 
     samples.sort(key=lambda s: (s.get("id"), s.get("epoch", 0)))

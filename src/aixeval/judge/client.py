@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import os
 
-import anthropic
-from anthropic.types import ImageBlockParam, MessageParam, TextBlockParam
 from dotenv import load_dotenv
 
+from aixeval._optional import raise_missing_extra
 from aixeval.judge.image_encoding import guess_mime_type, read_image_base64
+
+
+try:
+    import anthropic
+    from anthropic.types import ImageBlockParam, MessageParam, TextBlockParam
+except ModuleNotFoundError as exc:
+    raise_missing_extra(exc, package="anthropic", extra="anthropic")
 
 
 DEFAULT_MODEL = "claude-sonnet-5"
