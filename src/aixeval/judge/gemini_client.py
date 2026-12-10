@@ -29,9 +29,16 @@ API_KEY_ENV_VAR = "GEMINI_API_KEY"
 class GeminiClient:
     """Thin wrapper over one Gemini generate_content call. Prompt in, text out."""
 
-    def __init__(self, *, model: str = DEFAULT_MODEL, client: genai.Client | None = None) -> None:
+    def __init__(
+        self, *, model: str = DEFAULT_MODEL, client: genai.Client | None = None, api_key: str | None = None
+    ) -> None:
+        """Build a Gemini client.
+
+        ``api_key`` wins over ``GEMINI_API_KEY``; both are ignored when an
+        already-built ``client`` is passed.
+        """
         self._model = model
-        self._client = client if client is not None else genai.Client()
+        self._client = client if client is not None else genai.Client(api_key=api_key)
 
     @property
     def model(self) -> str:

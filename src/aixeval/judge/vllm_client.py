@@ -49,6 +49,8 @@ class VLLMClient:
         *,
         model: str,
         client: openai.OpenAI | None = None,
+        base_url: str | None = None,
+        api_key: str | None = None,
         base_url_env_var: str = BASE_URL_ENV_VAR,
         api_key_env_var: str = API_KEY_ENV_VAR,
         send_temperature: bool = True,
@@ -65,10 +67,14 @@ class VLLMClient:
             An already-built ``openai.OpenAI`` to use instead of
             constructing one from ``base_url_env_var``/``api_key_env_var``
             (e.g. for tests, or a non-standard auth setup).
+        base_url
+            The server's base URL. Wins over ``base_url_env_var``.
+        api_key
+            The server's API key. Wins over ``api_key_env_var``.
         base_url_env_var
             Which environment variable names the server's base URL.
             Read at construction time, default ``http://localhost:8000/v1``
-            if unset.
+            if unset or blank.
         api_key_env_var
             Which environment variable names the API key, if the server
             was started with ``--api-key``. Unset is fine: a placeholder
@@ -82,9 +88,13 @@ class VLLMClient:
         """
         self._model = model
         self._send_temperature = send_temperature
-        base_url = os.environ.get(base_url_env_var, DEFAULT_BASE_URL)
-        api_key = os.environ.get(api_key_env_var) or _UNUSED_API_KEY
-        self._client = client if client is not None else openai.OpenAI(base_url=base_url, api_key=api_key)
+        if client is not None:
+            self._client = client
+            return
+        # A blank env var (as `.env.example` ships it) means "unset", not "".
+        resolved_url = (base_url or "").strip() or os.environ.get(base_url_env_var, "").strip() or DEFAULT_BASE_URL
+        resolved_key = (api_key or "").strip() or os.environ.get(api_key_env_var) or _UNUSED_API_KEY
+        self._client = openai.OpenAI(base_url=resolved_url, api_key=resolved_key)
 
     @property
     def model(self) -> str:

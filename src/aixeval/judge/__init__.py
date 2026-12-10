@@ -1,7 +1,7 @@
 """LLM judge runners. Some read the original dump, some only the sealed record.
 
 The provider client classes (``ClaudeClient``, ``OpenAIClient``,
-``GeminiClient``, ``VLLMClient``) are loaded
+``GeminiClient``, ``VLLMClient``, ``OpenAICompatibleClient``) are loaded
 on first access, so importing this package never needs a provider SDK.
 They are left out of ``__all__`` so ``from aixeval.judge import *`` (and
 tools that walk ``__all__``) work with any set of extras installed. The
@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from aixeval.ingest.trace_taubench import extract_tool_calls_taubench
 from aixeval.judge.abstention import judge_abstention
-from aixeval.judge.config import build_client, build_client_from_env
+from aixeval.judge.config import available_providers, build_client, build_client_from_env
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
 from aixeval.judge.evidence import (
     extract_evidence_langfuse,
@@ -64,12 +64,14 @@ if TYPE_CHECKING:
     from aixeval.judge.client import ClaudeClient as ClaudeClient
     from aixeval.judge.gemini_client import GeminiClient as GeminiClient
     from aixeval.judge.openai_client import OpenAIClient as OpenAIClient
+    from aixeval.judge.openai_compatible_client import OpenAICompatibleClient as OpenAICompatibleClient
     from aixeval.judge.vllm_client import VLLMClient as VLLMClient
 
 _LAZY_CLIENTS: dict[str, str] = {
     "ClaudeClient": "aixeval.judge.client",
     "GeminiClient": "aixeval.judge.gemini_client",
     "OpenAIClient": "aixeval.judge.openai_client",
+    "OpenAICompatibleClient": "aixeval.judge.openai_compatible_client",
     "VLLMClient": "aixeval.judge.vllm_client",
 }
 
@@ -88,6 +90,7 @@ def __getattr__(name: str) -> Any:
 __all__ = [
     "CapturingProvider",
     "Provider",
+    "available_providers",
     "build_client",
     "build_client_from_env",
     "collect_rerun_scores",

@@ -24,9 +24,21 @@ API_KEY_ENV_VAR = "OPENAI_API_KEY"
 class OpenAIClient:
     """Thin wrapper over one OpenAI Responses API call. Prompt in, text out."""
 
-    def __init__(self, *, model: str = DEFAULT_MODEL, client: openai.OpenAI | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        model: str = DEFAULT_MODEL,
+        client: openai.OpenAI | None = None,
+        api_key: str | None = None,
+        base_url: str | None = None,
+    ) -> None:
+        """Build an OpenAI Responses API client.
+
+        ``api_key``/``base_url`` win over ``OPENAI_API_KEY``/``OPENAI_BASE_URL``;
+        both are ignored when an already-built ``client`` is passed.
+        """
         self._model = model
-        self._client = client if client is not None else openai.OpenAI()
+        self._client = client if client is not None else openai.OpenAI(api_key=api_key, base_url=base_url)
 
     @property
     def model(self) -> str:

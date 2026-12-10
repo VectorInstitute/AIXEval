@@ -67,6 +67,12 @@ def test_star_import_of_judge_needs_no_provider_sdk() -> None:
     assert result.stdout.strip() == "ok", result.stderr
 
 
+def test_judge_client_classes_stay_importable_by_name() -> None:
+    from aixeval.judge import OpenAICompatibleClient, VLLMClient  # noqa: PLC0415
+
+    assert issubclass(OpenAICompatibleClient, VLLMClient)
+
+
 def test_missing_gemini_sdk_gets_a_hint_even_when_the_google_namespace_exists(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

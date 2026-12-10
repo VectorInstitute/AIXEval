@@ -24,9 +24,20 @@ API_KEY_ENV_VAR = "ANTHROPIC_API_KEY"
 class ClaudeClient:
     """Thin wrapper over one Claude call. Prompt in, text out. No judge logic."""
 
-    def __init__(self, *, model: str = DEFAULT_MODEL, client: anthropic.Anthropic | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        model: str = DEFAULT_MODEL,
+        client: anthropic.Anthropic | None = None,
+        api_key: str | None = None,
+    ) -> None:
+        """Build a Claude client.
+
+        ``api_key`` wins over ``ANTHROPIC_API_KEY``; both are ignored when
+        an already-built ``client`` is passed.
+        """
         self._model = model
-        self._client = client if client is not None else anthropic.Anthropic()
+        self._client = client if client is not None else anthropic.Anthropic(api_key=api_key)
 
     @property
     def model(self) -> str:
