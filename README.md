@@ -9,8 +9,8 @@ agents and is not a live safety control.
 
 Python **≥ 3.12**. Package name: `aixeval`.
 
-Latest release: [v0.1.1](https://github.com/VectorInstitute/AIXEval/releases/tag/v0.1.1) ·
-DOI: [10.5281/zenodo.24468828](https://doi.org/10.5281/zenodo.24468828)
+Latest release: [v0.2.0](https://github.com/VectorInstitute/AIXEval/releases/tag/v0.2.0) ·
+DOI: [10.5281/zenodo.25091644](https://doi.org/10.5281/zenodo.25091644)
 
 ## Quick start
 
@@ -109,13 +109,13 @@ necessarily reflect those of the European Union.
 
 See [`CITATION.cff`](CITATION.cff).
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24468828.svg)](https://doi.org/10.5281/zenodo.24468828)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25091644.svg)](https://doi.org/10.5281/zenodo.25091644)
 
 **APA (Zenodo):**
 
 ```text
-Narayanan, A., & Raza, S. (2026). AIXeval (Version v0.1.1) [Computer software]. Zenodo.
-https://doi.org/10.5281/zenodo.24468828
+Narayanan, A., & Raza, S. (2026). AIXeval (Version v0.2.0) [Computer software]. Zenodo.
+https://doi.org/10.5281/zenodo.25091644
 ```
 
 **BibTeX:**
@@ -126,9 +126,9 @@ https://doi.org/10.5281/zenodo.24468828
   title        = {AIXeval},
   year         = {2026},
   publisher    = {Zenodo},
-  version      = {v0.1.1},
-  doi          = {10.5281/zenodo.24468828},
-  url          = {https://doi.org/10.5281/zenodo.24468828},
+  version      = {v0.2.0},
+  doi          = {10.5281/zenodo.25091644},
+  url          = {https://doi.org/10.5281/zenodo.25091644},
   note         = {Computer software},
   repository   = {https://github.com/VectorInstitute/AIXEval}
 }

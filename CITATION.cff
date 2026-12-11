@@ -13,7 +13,7 @@ authors:
 license: Apache-2.0
 repository-code: "https://github.com/VectorInstitute/AIXEval"
 url: "https://github.com/VectorInstitute/AIXEval"
-doi: 10.5281/zenodo.24468828
+doi: 10.5281/zenodo.25091644
 abstract: >-
   Post-hoc scorecard for a saved agent run. Ingest a dump or
   multi-agent trace, score a metric catalog, and roll the
@@ -37,9 +37,9 @@ preferred-citation:
       given-names: S.
       affiliation: "Vector Institute"
   year: 2026
-  version: v0.1.1
+  version: v0.2.0
   publisher: Zenodo
-  doi: 10.5281/zenodo.24468828
-  url: "https://doi.org/10.5281/zenodo.24468828"
+  doi: 10.5281/zenodo.25091644
+  url: "https://doi.org/10.5281/zenodo.25091644"
 # When the paper is out, replace preferred-citation with the
 # article entry and keep this software record.

@@ -19,16 +19,16 @@ trademark licence to third parties.
 
 ## Zenodo release
 
-Version **v0.1.1** is archived on Zenodo and indexed (for example in
+Version **v0.2.0** is archived on Zenodo and indexed (for example in
 OpenAIRE). Use the DOI when you cite this software version.
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24468828.svg)](https://doi.org/10.5281/zenodo.24468828)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25091644.svg)](https://doi.org/10.5281/zenodo.25091644)
 
 | | |
 |---|---|
-| **DOI** | [10.5281/zenodo.24468828](https://doi.org/10.5281/zenodo.24468828) |
-| **Zenodo record** | [zenodo.org/records/24468828](https://zenodo.org/records/24468828) |
-| **GitHub release** | [v0.1.1](https://github.com/VectorInstitute/AIXEval/releases/tag/v0.1.1) |
+| **DOI** | [10.5281/zenodo.25091644](https://doi.org/10.5281/zenodo.25091644) |
+| **Zenodo record** | [zenodo.org/records/25091644](https://zenodo.org/records/25091644) |
+| **GitHub release** | [v0.2.0](https://github.com/VectorInstitute/AIXEval/releases/tag/v0.2.0) |
 | **Source** | [VectorInstitute/AIXEval](https://github.com/VectorInstitute/AIXEval) |
 | **Metadata** | [`CITATION.cff`](https://github.com/VectorInstitute/AIXEval/blob/main/CITATION.cff) on GitHub |
 
@@ -40,15 +40,15 @@ above. Formatted examples (aligned with Zenodo):
 ### APA
 
 ```text
-Narayanan, A., & Raza, S. (2026). AIXeval (Version v0.1.1) [Computer software]. Zenodo.
-https://doi.org/10.5281/zenodo.24468828
+Narayanan, A., & Raza, S. (2026). AIXeval (Version v0.2.0) [Computer software]. Zenodo.
+https://doi.org/10.5281/zenodo.25091644
 ```
 
 ### MLA
 
 ```text
-Narayanan, A., and S. Raza. AIXeval. Version v0.1.1, Zenodo, 23 Nov. 2026,
-https://doi.org/10.5281/zenodo.24468828.
+Narayanan, A., and S. Raza. AIXeval. Version v0.2.0, Zenodo, 11 Dec. 2026,
+https://doi.org/10.5281/zenodo.25091644.
 ```
 
 ### BibTeX
@@ -59,9 +59,9 @@ https://doi.org/10.5281/zenodo.24468828.
   title        = {AIXeval},
   year         = {2026},
   publisher    = {Zenodo},
-  version      = {v0.1.1},
-  doi          = {10.5281/zenodo.24468828},
-  url          = {https://doi.org/10.5281/zenodo.24468828},
+  version      = {v0.2.0},
+  doi          = {10.5281/zenodo.25091644},
+  url          = {https://doi.org/10.5281/zenodo.25091644},
   note         = {Computer software},
   repository   = {https://github.com/VectorInstitute/AIXEval}
 }
