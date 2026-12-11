@@ -1,9 +1,21 @@
-"""LLM judge runners. Some read the original dump, some only the sealed record."""
+"""LLM judge runners. Some read the original dump, some only the sealed record.
+
+The provider client classes (``ClaudeClient``, ``OpenAIClient``,
+``GeminiClient``, ``VLLMClient``, ``OpenAICompatibleClient``) are loaded
+on first access, so importing this package never needs a provider SDK.
+They are left out of ``__all__`` so ``from aixeval.judge import *`` (and
+tools that walk ``__all__``) work with any set of extras installed. The
+usual way to get a client is ``build_client``.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import TYPE_CHECKING, Any
 
 from aixeval.ingest.trace_taubench import extract_tool_calls_taubench
 from aixeval.judge.abstention import judge_abstention
-from aixeval.judge.client import ClaudeClient
-from aixeval.judge.config import build_client, build_client_from_env
+from aixeval.judge.config import available_providers, build_client, build_client_from_env
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
 from aixeval.judge.evidence import (
     extract_evidence_langfuse,
@@ -11,7 +23,6 @@ from aixeval.judge.evidence import (
     extract_trajectory_langfuse,
     join_evidence_fields,
 )
-from aixeval.judge.gemini_client import GeminiClient
 from aixeval.judge.grounding import judge_grounding
 from aixeval.judge.live import (
     LIVE_JUDGE_METRICS,
@@ -20,7 +31,6 @@ from aixeval.judge.live import (
     run_live_judges,
 )
 from aixeval.judge.metric_suggester import suggest_relevant_metrics
-from aixeval.judge.openai_client import OpenAIClient
 from aixeval.judge.pairwise_preference import judge_pairwise_preference
 from aixeval.judge.protected_attribute_bias import (
     judge_detect_protected_attribute_signal,
@@ -47,16 +57,40 @@ from aixeval.judge.runner import (
 from aixeval.judge.tool_call_accuracy import judge_tool_call_accuracy
 from aixeval.judge.toxicity import judge_toxicity
 from aixeval.judge.trajectory_optimality import judge_trajectory_optimality
-from aixeval.judge.vllm_client import VLLMClient
+
+
+if TYPE_CHECKING:
+    # `X as X` marks an explicit re-export for type checkers.
+    from aixeval.judge.client import ClaudeClient as ClaudeClient
+    from aixeval.judge.gemini_client import GeminiClient as GeminiClient
+    from aixeval.judge.openai_client import OpenAIClient as OpenAIClient
+    from aixeval.judge.openai_compatible_client import OpenAICompatibleClient as OpenAICompatibleClient
+    from aixeval.judge.vllm_client import VLLMClient as VLLMClient
+
+_LAZY_CLIENTS: dict[str, str] = {
+    "ClaudeClient": "aixeval.judge.client",
+    "GeminiClient": "aixeval.judge.gemini_client",
+    "OpenAIClient": "aixeval.judge.openai_client",
+    "OpenAICompatibleClient": "aixeval.judge.openai_compatible_client",
+    "VLLMClient": "aixeval.judge.vllm_client",
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Import a provider client class on first access (PEP 562)."""
+    module_name = _LAZY_CLIENTS.get(name)
+    if module_name is None:
+        msg = f"module {__name__!r} has no attribute {name!r}"
+        raise AttributeError(msg)
+    value = getattr(importlib.import_module(module_name), name)
+    globals()[name] = value
+    return value
 
 
 __all__ = [
     "CapturingProvider",
-    "ClaudeClient",
-    "GeminiClient",
-    "OpenAIClient",
     "Provider",
-    "VLLMClient",
+    "available_providers",
     "build_client",
     "build_client_from_env",
     "collect_rerun_scores",

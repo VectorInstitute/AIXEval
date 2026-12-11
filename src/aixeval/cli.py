@@ -46,6 +46,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from dotenv import find_dotenv, load_dotenv
+
 from aixeval.bundle import build_run_bundle, compare_bundles, read_run_bundle, replay_bundle, write_run_bundle
 from aixeval.cross_run_consistency import ProblemRuns, score_cross_run_consistency
 from aixeval.ingest.pipeline import IngestResult, ingest_any, ingest_inspect_eval
@@ -69,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     (bad input, missing file). Never lets a user-facing input mistake
     surface as a raw Python traceback.
     """
+    # Judge settings may live in a .env in the user's working directory.
+    # Only this entry point (and the Streamlit app) reads one; the library
+    # itself never touches os.environ. Real env vars win over the file.
+    load_dotenv(find_dotenv(usecwd=True))
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:

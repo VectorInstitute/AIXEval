@@ -97,16 +97,18 @@ def _default_scorer(text: str, image_path: str) -> float:
     are scored.
     """
     global _model_cache, _processor_cache  # noqa: PLW0603 (process-local model cache)
-    if _model_cache is None:
+    from aixeval._optional import raise_missing_extra  # noqa: PLC0415
+
+    try:
         import torch  # noqa: PLC0415 (heavy import, deferred to first real call)
         from PIL import Image  # noqa: PLC0415
         from transformers import CLIPModel, CLIPProcessor  # noqa: PLC0415
+    except ModuleNotFoundError as exc:
+        raise_missing_extra(exc, package=("torch", "PIL", "transformers"), extra="metrics")
 
+    if _model_cache is None:
         _model_cache = CLIPModel.from_pretrained(DEFAULT_MODEL)
         _processor_cache = CLIPProcessor.from_pretrained(DEFAULT_MODEL)
-    else:
-        import torch  # noqa: PLC0415
-        from PIL import Image  # noqa: PLC0415
 
     image = Image.open(image_path).convert("RGB")
     inputs = _processor_cache(text=[text], images=[image], return_tensors="pt", padding=True)

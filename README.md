@@ -17,16 +17,15 @@ DOI: [10.5281/zenodo.24468828](https://doi.org/10.5281/zenodo.24468828)
 From a clone ([uv](https://docs.astral.sh/uv/) recommended):
 
 ```bash
-uv sync --dev
+uv sync --all-extras
 uv run aixeval score fixtures/simple_match.json --out run.json
 uv run aixeval report run.json
 ```
 
-Streamlit UI (optional):
+Streamlit UI (optional, included in `--all-extras`):
 
 ```bash
-uv sync --dev --group ui
-uv run --group ui streamlit run src/aixeval/ui/app.py
+uv run --extra ui streamlit run src/aixeval/ui/app.py
 ```
 
 Copy [`.env.example`](.env.example) to `.env` when you use **live-judge**
@@ -38,6 +37,7 @@ metrics (LLM calls). See [Judge providers](docs/judge-providers.md).
 |--------|--------|
 | Docs site map | [`docs/getting-started/index.md`](docs/getting-started/index.md) (Get started) |
 | Install, UI, CLI, tests | [`docs/user_guide.md`](docs/user_guide.md) |
+| Use from your own Python project | [`docs/getting-started/library.md`](docs/getting-started/library.md) |
 | Eight dimensions, bands, hard stops | [`docs/methodology.md`](docs/methodology.md) |
 | Metric catalog (all 47 ids) | [`docs/metric-catalog.md`](docs/metric-catalog.md) |
 | Add or change a metric | [`docs/extending/add-a-metric.md`](docs/extending/add-a-metric.md) |
@@ -52,18 +52,25 @@ locally with `uv run mkdocs serve`.
 Per-metric rationale and citations also live in module docstrings under
 `src/aixeval/scorecard/`.
 
-## Library example
+## Use as a library
 
-```python
-from aixeval.ingest import ingest_dump
-from aixeval.scorecard import build_profile, score_metrics
-from pathlib import Path
+Install into your own project from a tagged release. The core install
+has no LLM SDKs; add an extra per judge provider (`anthropic`, `openai`,
+`gemini`) or `all`:
 
-record = ingest_dump(Path("fixtures/simple_match.json"))
-card = build_profile(score_metrics(record))
+```bash
+uv add "aixeval[openai] @ git+https://github.com/VectorInstitute/AIXEval@v0.2.0"
 ```
 
-Traces and overlays: `aixeval.ingest.pipeline.ingest_any`.
+```python
+from aixeval import evaluate
+
+card = evaluate("run.json", declared_fields={"expected": "yes"})
+card.grades  # {"capability": 4, "robustness": None, ...}
+```
+
+Extras, live judges, and the stability policy:
+[`docs/getting-started/library.md`](docs/getting-started/library.md).
 
 ## Important limitations
 

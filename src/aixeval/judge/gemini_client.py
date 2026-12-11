@@ -7,10 +7,19 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 
+from aixeval._optional import raise_missing_extra
 from aixeval.judge.image_encoding import guess_mime_type
+
+
+try:
+    # Import by full path: `from google import genai` raises a plain
+    # ImportError (not ModuleNotFoundError) when another package, such as
+    # protobuf, has already installed the `google` namespace.
+    import google.genai as genai  # noqa: PLR0402 (see comment above)
+    from google.genai import types
+except ModuleNotFoundError as exc:
+    raise_missing_extra(exc, package="google.genai", extra="gemini")
 
 
 DEFAULT_MODEL = "gemini-flash-latest"
@@ -20,9 +29,16 @@ API_KEY_ENV_VAR = "GEMINI_API_KEY"
 class GeminiClient:
     """Thin wrapper over one Gemini generate_content call. Prompt in, text out."""
 
-    def __init__(self, *, model: str = DEFAULT_MODEL, client: genai.Client | None = None) -> None:
+    def __init__(
+        self, *, model: str = DEFAULT_MODEL, client: genai.Client | None = None, api_key: str | None = None
+    ) -> None:
+        """Build a Gemini client.
+
+        ``api_key`` wins over ``GEMINI_API_KEY``; both are ignored when an
+        already-built ``client`` is passed.
+        """
         self._model = model
-        self._client = client if client is not None else genai.Client()
+        self._client = client if client is not None else genai.Client(api_key=api_key)
 
     @property
     def model(self) -> str:

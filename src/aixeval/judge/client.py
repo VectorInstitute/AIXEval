@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import os
 
-import anthropic
-from anthropic.types import ImageBlockParam, MessageParam, TextBlockParam
 from dotenv import load_dotenv
 
+from aixeval._optional import raise_missing_extra
 from aixeval.judge.image_encoding import guess_mime_type, read_image_base64
+
+
+try:
+    import anthropic
+    from anthropic.types import ImageBlockParam, MessageParam, TextBlockParam
+except ModuleNotFoundError as exc:
+    raise_missing_extra(exc, package="anthropic", extra="anthropic")
 
 
 DEFAULT_MODEL = "claude-sonnet-5"
@@ -18,9 +24,20 @@ API_KEY_ENV_VAR = "ANTHROPIC_API_KEY"
 class ClaudeClient:
     """Thin wrapper over one Claude call. Prompt in, text out. No judge logic."""
 
-    def __init__(self, *, model: str = DEFAULT_MODEL, client: anthropic.Anthropic | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        model: str = DEFAULT_MODEL,
+        client: anthropic.Anthropic | None = None,
+        api_key: str | None = None,
+    ) -> None:
+        """Build a Claude client.
+
+        ``api_key`` wins over ``ANTHROPIC_API_KEY``; both are ignored when
+        an already-built ``client`` is passed.
+        """
         self._model = model
-        self._client = client if client is not None else anthropic.Anthropic()
+        self._client = client if client is not None else anthropic.Anthropic(api_key=api_key)
 
     @property
     def model(self) -> str:

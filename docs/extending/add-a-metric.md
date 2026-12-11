@@ -86,7 +86,7 @@ These tests fail when registries drift:
 Run before review:
 
 ```bash
-uv sync --dev
+uv sync --all-extras
 uv run pytest tests/test_<your_metric>.py tests/test_definitions.py tests/test_metric_sources.py
 uv run mypy src
 uv run ruff check .

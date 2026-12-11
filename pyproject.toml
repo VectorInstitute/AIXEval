@@ -1,31 +1,45 @@
 [project]
 name = "aixeval"
-version = "0.1.1"
+version = "0.2.0"
 description = "Posthoc scorecard for saved agent runs"
 readme = "README.md"
 authors = [ {name = "Vector AI Engineering", email = "shaina.raza@vectorinstitute.ai"}]
 license = "Apache-2.0"
 requires-python = ">=3.12"
+# Core: ingest + every deterministic posthoc metric. Provider SDKs and
+# heavy model-backed metrics are extras (below), imported only when used.
 dependencies = [
-    "filelock>=4.2.1",  # Pinning version to address CVE-2026-112940 and related
+    "filelock>=4.3.0",  # Pinning version to address CVE-2026-112940, CVE-2026-144333 and related
     "requests>=2.33.0", # Pinning version to address vulnerability CVE-2026-25645
     "urllib3>=2.8.0",  # Pinning version to address PYSEC-2026-4175/4176/4177
-    "opentelemetry-api>=1.45.2",  # Pinning version to address CVE-2026-126360
     "certifi>=2026.10.19",  # Pinning version to address PYSEC-2026-4320
     "pyasn1>=0.6.5",  # Pinning version to address CVE-2026-119194 and related
     "pygments>=2.20.0", # Pinning version to address vulnerability CVE-2026-4539
-    "anthropic>=1.6.0",
     "python-dotenv>=1.2.3",
-    "openai>=3.16.0",
-    "google-genai>=2.24.0",
     "sacrebleu>=2.6.0",
     "rouge-score>=0.1.2",
     "jiwer>=4.0.0",
-    "bert-score>=0.3.13",
-    "nltk>=3.10.4",  # Pinning version to address PYSEC-2026-3740
-    "langfuse>=4.17.0",
-    "zipfile-zstd>=0.0.4",
+    "nltk>=3.10.4",  # Pinning version to address PYSEC-2026-3740 (also imported by rouge-score)
 ]
+
+[project.optional-dependencies]
+# Judge providers: install the one(s) you use. `openai` also covers the
+# self-hosted `vllm` and `openai_compatible` providers.
+anthropic = ["anthropic>=1.6.0"]
+openai = ["openai>=3.16.0"]
+gemini = ["google-genai>=2.24.0"]
+# Opt-in model-backed metrics (bertscore, clip_score). Pulls torch.
+metrics = [
+    "bert-score>=0.3.13",
+    "pillow>=13.0.0",  # Pinning version to address PYSEC-2026-4327 and related
+]
+# Inspect AI `.eval` archives compressed with Zstandard.
+inspect = ["zipfile-zstd>=0.0.4"]
+ui = [
+    "streamlit>=1.65.0",
+    "pillow>=13.0.0",  # Pinning version to address PYSEC-2026-4327 and related
+]
+all = ["aixeval[anthropic,openai,gemini,metrics,inspect,ui]"]
 
 [project.urls]
 Homepage = "https://github.com/VectorInstitute/AIXEval"
@@ -78,10 +92,6 @@ docs = [
     "ipykernel>=6.29.5",
     "ipython>=8.31.0",
     "tornado>=6.6",  # Pinning version to address CVE-2026-116577 and related
-]
-ui = [
-    "streamlit>=1.65.0",
-    "pillow>=13.0.0",  # Pinning version to address PYSEC-2026-4327 and related
 ]
 
 # Default dependency groups to be installed

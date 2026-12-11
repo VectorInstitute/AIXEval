@@ -170,4 +170,3 @@ sponsors, and the EU **Horizon AIXPERT** project
 [Licence and citation](about/license-and-citation.md)
 
 **Correspondence:** [Email](mailto:shaina.raza@vectorinstitute.ai)
-

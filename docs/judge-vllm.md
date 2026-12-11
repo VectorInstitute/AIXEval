@@ -106,7 +106,7 @@ Expect a one-word `ok`. Then either:
 uv run python -m aixeval.judge.grounding
 ```
 
-or, in the Streamlit app (`uv run --group ui streamlit run src/aixeval/ui/app.py`),
+or, in the Streamlit app (`uv run --extra ui streamlit run src/aixeval/ui/app.py`),
 set **Provider** to `vllm` in the sidebar, click **Test connection**, and run
 an evaluation with replay off.
 

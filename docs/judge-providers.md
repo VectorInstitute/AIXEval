@@ -7,6 +7,18 @@ without writing `.env`.
 Copy [`.env.example`](https://github.com/VectorInstitute/AIXEval/blob/main/.env.example).
 Only the selected provider's key is required.
 
+Each provider's SDK is an optional extra: install `aixeval[anthropic]`,
+`aixeval[openai]` (also covers `vllm` and `openai_compatible`) or
+`aixeval[gemini]`. Choosing a provider whose extra is missing fails with
+the install command to run.
+
+!!! note "Where `.env` is read"
+    The `aixeval` CLI and the Streamlit app load `.env` from the
+    directory you launch them in. Python code that imports `aixeval`
+    does not read `.env`: call `dotenv.load_dotenv()` first, or pass
+    settings directly to `aixeval.build_client(provider, model,
+    api_key=..., base_url=...)`.
+
 ## Hosted APIs (data leaves your machine)
 
 | `JUDGE_PROVIDER` | Key | Model env var | Default model |
@@ -17,6 +29,28 @@ Only the selected provider's key is required.
 
 These send live-judge prompts to that vendor. See
 [Privacy and data](privacy-and-data.md).
+
+## OpenAI-compatible gateway (data goes to the gateway's operator)
+
+| `JUDGE_PROVIDER` | Key | Model env var | Default model |
+|---|---|---|---|
+| `openai_compatible` | `OPENAI_COMPATIBLE_API_KEY` | `JUDGE_MODEL_OPENAI_COMPATIBLE` (**required**, no default) |: |
+
+Required: `OPENAI_COMPATIBLE_BASE_URL`, the gateway's `/v1` URL. Use this
+for a team or institutional proxy, LiteLLM, or any hosted endpoint that
+speaks OpenAI Chat Completions. If the gateway rejects an explicit
+`temperature` for your model, set `OPENAI_COMPATIBLE_SEND_TEMPERATURE=0`.
+
+```python
+from aixeval import build_client
+
+judge = build_client(
+    "openai_compatible",
+    "gpt-oss-120b",
+    base_url="https://gateway.example/v1",
+    api_key="...",
+)
+```
 
 ## Self-hosted (data stays on your server)
 

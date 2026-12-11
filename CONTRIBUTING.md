@@ -27,7 +27,7 @@ unless a maintainer asks.
 ## Dry run before you ask for review
 
 ```bash
-uv sync --dev
+uv sync --all-extras
 source .venv/bin/activate
 uv run pytest tests/
 uv run mypy src
@@ -38,7 +38,7 @@ uv run pre-commit run --all-files
 This checks scorecard, ingest, judge, and UI-logic unit tests. It does
 not pull live traces. Three tests are marked `integration_test` and skip
 if no provider key is in `.env` — see [user_guide.md](docs/user_guide.md)
-deliberately. Streamlit AppTests need `uv sync --group ui`.
+deliberately. Streamlit AppTests need the `ui` extra (included in `uv sync --all-extras`).
 
 ## Style
 

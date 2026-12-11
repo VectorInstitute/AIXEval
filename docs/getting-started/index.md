@@ -23,13 +23,14 @@ your agent or act as a live safety gate.
 | Goal | Page |
 |---|---|
 | Install, Streamlit UI, CLI, tests | [Setup (user guide)](../user_guide.md) |
+| Call AIXeval from your own Python project | [Use as a library](library.md) |
 | Eight dimensions and grading policy | [Methodology](../methodology.md) |
 | Pick metrics and required fields | [Metric catalog](../metric-catalog.md) |
 
 ## Minimal CLI flow
 
 ```bash
-uv sync --dev
+uv sync --all-extras
 uv run aixeval score fixtures/simple_match.json --out run.json
 uv run aixeval report run.json
 ```
