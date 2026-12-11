@@ -32,6 +32,7 @@ nav:
   - Get started:
       - getting-started/index.md
       - Setup: user_guide.md
+      - Use as a library: getting-started/library.md
   - Concepts:
       - concepts/index.md
       - Methodology: methodology.md

@@ -6,7 +6,28 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+Targets **0.2.0**: AIXeval as an installable library for other projects.
+
 ### Added
+
+- `aixeval.evaluate(source, ...)`: one call from a saved run to a
+  `Scorecard` (grades, graded rows, record, judge errors,
+  `aixeval_version`, `to_bundle()`). The top-level `aixeval` package now
+  exports `evaluate`, `Scorecard`, `build_client` and the core pipeline
+  functions, loaded on first use.
+- `openai_compatible` judge provider for any hosted OpenAI Chat
+  Completions gateway (`OPENAI_COMPATIBLE_BASE_URL`,
+  `OPENAI_COMPATIBLE_API_KEY`, `JUDGE_MODEL_OPENAI_COMPATIBLE`,
+  `OPENAI_COMPATIBLE_SEND_TEMPERATURE`).
+- `build_client(provider, model, *, api_key=None, base_url=None)`:
+  credentials and endpoint can be passed in code instead of env vars.
+- Optional extras: `anthropic`, `openai`, `gemini`, `metrics`, `inspect`,
+  `ui`, `all`. A missing extra fails with the install command to run.
+- `py.typed` marker, so type checkers use AIXeval's annotations.
+- `__all__` for `aixeval.bundle` and `aixeval.reband`;
+  `aixeval.ingest` now exports `ingest_inspect_eval`.
+- "Use as a library" docs page and a CI job that installs the built
+  wheel with no extras and smoke-tests it.
 
 - Public methodology, interpreting-results, limitations, and
   privacy documentation.
@@ -15,6 +36,35 @@ Versioning follows [SemVer](https://semver.org/).
 - Streamlit `gatherUsageStats = false`.
 - Secret scan (gitleaks CLI) in CI alongside pip-audit. The GitHub
   Action is not used: it requires a paid org license.
+
+### Changed
+
+- **Breaking:** provider SDKs (`anthropic`, `openai`, `google-genai`),
+  `bert-score` and `zipfile-zstd` are no longer core
+  dependencies. Install the matching extra, or `aixeval[all]` for the
+  previous behaviour. From a clone: `uv sync --all-extras`.
+- **Breaking:** the library no longer loads `.env`. `provider_from_env`,
+  `default_model_for` and `build_client_from_env` read `os.environ`
+  only. The `aixeval` CLI and the Streamlit app still load `.env`, now
+  from the directory they are launched in. Library callers who relied
+  on `.env` should call `dotenv.load_dotenv()` first.
+- `import aixeval.judge` no longer imports any provider SDK; client
+  classes load on first access. They are left out of
+  `aixeval.judge.__all__` so `from aixeval.judge import *` works with
+  any set of extras.
+- `filelock` floor raised to 4.3.0 (CVE-2026-144333 and related).
+- The Streamlit dependencies moved from the `ui` dependency group to the
+  `ui` extra: `uv run --extra ui streamlit run src/aixeval/ui/app.py`.
+
+### Fixed
+
+- A blank `VLLM_BASE_URL` (as `.env.example` ships it) now falls back
+  to `http://localhost:8000/v1` instead of an empty URL.
+
+### Removed
+
+- Unused `langfuse` and `opentelemetry-api` dependencies (no code
+  imported them).
 
 ## [0.1.1] — 2026-11-11
 

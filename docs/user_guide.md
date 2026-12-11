@@ -11,21 +11,26 @@ Python `>=3.12`. Dependencies are managed with
 ## Install
 
 ```bash
-uv sync --dev
+uv sync --all-extras
 source .venv/bin/activate
 ```
 
-`uv run <cmd>` works without activate. Extra groups:
+`uv run <cmd>` works without activate. `--all-extras` installs every
+optional feature, which the full test suite needs. To use AIXeval from
+another project instead, see [Use as a library](getting-started/library.md).
 
-| Group | What it adds |
+| Extra | What it adds |
 |---|---|
-| `dev` | pytest, ruff, mypy, pre-commit (default with `--dev`) |
-| `docs` | mkdocs (default in `uv sync`) |
+| `anthropic`, `openai`, `gemini` | That judge provider's SDK (`openai` also covers `vllm` and `openai_compatible`) |
+| `metrics` | `bert-score` and Pillow for the opt-in `bertscore` / `clip_score` metrics (pulls torch) |
+| `inspect` | Zstandard support for compressed Inspect AI `.eval` archives |
 | `ui` | Streamlit: needed to run the app and `tests/test_ui_app.py` |
+| `all` | Everything above |
 
-```bash
-uv sync --dev --group ui
-```
+| Dependency group | What it adds |
+|---|---|
+| `dev` | pytest, ruff, mypy, pre-commit (installed by default) |
+| `docs` | mkdocs (installed by default) |
 
 The opt-in `meteor` metric needs a one-time NLTK download. The test
 suite does not:
@@ -37,7 +42,7 @@ uv run python -c "import nltk; nltk.download('wordnet'); nltk.download('omw-1.4'
 ## Streamlit UI
 
 ```bash
-uv run --group ui streamlit run src/aixeval/ui/app.py
+uv run --extra ui streamlit run src/aixeval/ui/app.py
 ```
 
 Run it from the repo root so `.streamlit/config.toml` is picked up. That
