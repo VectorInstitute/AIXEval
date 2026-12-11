@@ -14,7 +14,7 @@
         <link rel="prev" href="../getting-started/">
       
       
-        <link rel="next" href="../concepts/">
+        <link rel="next" href="../getting-started/library/">
       
       
         
@@ -498,6 +498,8 @@
       
         
       
+        
+      
     
     
     
@@ -678,6 +680,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use as a library
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1563,40 +1593,66 @@ metric id and required fields.</p>
 <p>Python <code>&gt;=3.12</code>. Dependencies are managed with
 <a href="https://docs.astral.sh/uv/">uv</a>.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--dev
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--all-extras
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 </span></code></pre></div>
-<p><code>uv run &lt;cmd&gt;</code> works without activate. Extra groups:</p>
+<p><code>uv run &lt;cmd&gt;</code> works without activate. <code>--all-extras</code> installs every
+optional feature, which the full test suite needs. To use AIXeval from
+another project instead, see <a href="../getting-started/library/">Use as a library</a>.</p>
 <table>
 <thead>
 <tr>
-<th>Group</th>
+<th>Extra</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>anthropic</code>, <code>openai</code>, <code>gemini</code></td>
+<td>That judge provider's SDK (<code>openai</code> also covers <code>vllm</code> and <code>openai_compatible</code>)</td>
+</tr>
+<tr>
+<td><code>metrics</code></td>
+<td><code>bert-score</code> and Pillow for the opt-in <code>bertscore</code> / <code>clip_score</code> metrics (pulls torch)</td>
+</tr>
+<tr>
+<td><code>inspect</code></td>
+<td>Zstandard support for compressed Inspect AI <code>.eval</code> archives</td>
+</tr>
+<tr>
+<td><code>ui</code></td>
+<td>Streamlit: needed to run the app and <code>tests/test_ui_app.py</code></td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>Everything above</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Dependency group</th>
 <th>What it adds</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>dev</code></td>
-<td>pytest, ruff, mypy, pre-commit (default with <code>--dev</code>)</td>
+<td>pytest, ruff, mypy, pre-commit (installed by default)</td>
 </tr>
 <tr>
 <td><code>docs</code></td>
-<td>mkdocs (default in <code>uv sync</code>)</td>
-</tr>
-<tr>
-<td><code>ui</code></td>
-<td>Streamlit: needed to run the app and <code>tests/test_ui_app.py</code></td>
+<td>mkdocs (installed by default)</td>
 </tr>
 </tbody>
 </table>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>sync<span class="w"> </span>--dev<span class="w"> </span>--group<span class="w"> </span>ui
-</span></code></pre></div>
 <p>The opt-in <code>meteor</code> metric needs a one-time NLTK download. The test
 suite does not:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import nltk; nltk.download(&#39;wordnet&#39;); nltk.download(&#39;omw-1.4&#39;)&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import nltk; nltk.download(&#39;wordnet&#39;); nltk.download(&#39;omw-1.4&#39;)&quot;</span>
 </span></code></pre></div>
 <h2 id="streamlit-ui">Streamlit UI<a class="headerlink" href="#streamlit-ui" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>ui<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>src/aixeval/ui/app.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>ui<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>src/aixeval/ui/app.py
 </span></code></pre></div>
 <p>Run it from the repo root so <code>.streamlit/config.toml</code> is picked up. That
 config binds the UI to <code>localhost</code> only. On a remote or shared machine,
@@ -1613,24 +1669,24 @@ and model for this browser session; it does not write <code>.env</code>.</p>
 <a href="../limitations/">limitations</a>, and <a href="../privacy-and-data/">privacy</a> before
 you score anything that is not a fixture.</p>
 <h2 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>aixeval<span class="w"> </span>score<span class="w"> </span>dump.json<span class="w"> </span>--out<span class="w"> </span>run.json
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>aixeval<span class="w"> </span>report<span class="w"> </span>run.json
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>aixeval<span class="w"> </span>replay<span class="w"> </span>run.json
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>aixeval<span class="w"> </span>compare<span class="w"> </span>run_a.json<span class="w"> </span>run_b.json
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>aixeval<span class="w"> </span>score<span class="w"> </span>dump.json<span class="w"> </span>--out<span class="w"> </span>run.json
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>aixeval<span class="w"> </span>report<span class="w"> </span>run.json
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>aixeval<span class="w"> </span>replay<span class="w"> </span>run.json
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>aixeval<span class="w"> </span>compare<span class="w"> </span>run_a.json<span class="w"> </span>run_b.json
 </span></code></pre></div>
 <p><code>score --live-judges grounding,refusal</code> needs a configured judge
 provider. <code>replay</code> re-scores the saved record with no model calls.</p>
 <h2 id="docs-site">Docs site<a class="headerlink" href="#docs-site" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve
 </span></code></pre></div>
 <p>Opens on <code>http://127.0.0.1:8000</code>. The <a href="../api/">API reference</a> is
 generated from the package.</p>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;not integration_test&quot;</span><span class="w">   </span><span class="c1"># default; no API key</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;integration_test&quot;</span><span class="w">       </span><span class="c1"># 3 live tests; need .env</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>.
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>uv<span class="w"> </span>run<span class="w"> </span>pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;not integration_test&quot;</span><span class="w">   </span><span class="c1"># default; no API key</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;integration_test&quot;</span><span class="w">       </span><span class="c1"># 3 live tests; need .env</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>.
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>uv<span class="w"> </span>run<span class="w"> </span>pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
 </span></code></pre></div>
 <p>Three tests are marked <code>integration_test</code>: one ingest→judge→score path
 (<code>tests/test_judge_integration.py</code>) and two cross-modal image checks
@@ -1689,13 +1745,13 @@ Each skips if no provider key is set.</p>
         
         
           
-          <a href="../concepts/" class="md-footer__link md-footer__link--next" aria-label="Next: Index">
+          <a href="../getting-started/library/" class="md-footer__link md-footer__link--next" aria-label="Next: Use as a library">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Index
+                Use as a library
               </div>
             </div>
             <div class="md-footer__button md-icon">

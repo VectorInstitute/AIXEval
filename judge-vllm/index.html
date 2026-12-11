@@ -496,6 +496,8 @@
       
         
       
+        
+      
     
     
     
@@ -563,6 +565,34 @@
     
   
     Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use as a library
   
 
     
@@ -1729,7 +1759,7 @@ model errors on that call instead of silently skipping it.</p>
 <p>Expect a one-word <code>ok</code>. Then either:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>aixeval.judge.grounding
 </span></code></pre></div>
-<p>or, in the Streamlit app (<code>uv run --group ui streamlit run src/aixeval/ui/app.py</code>),
+<p>or, in the Streamlit app (<code>uv run --extra ui streamlit run src/aixeval/ui/app.py</code>),
 set <strong>Provider</strong> to <code>vllm</code> in the sidebar, click <strong>Test connection</strong>, and run
 an evaluation with replay off.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>

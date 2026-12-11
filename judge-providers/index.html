@@ -496,6 +496,8 @@
       
         
       
+        
+      
     
     
     
@@ -563,6 +565,34 @@
     
   
     Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use as a library
   
 
     
@@ -1046,6 +1076,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#openai-compatible-gateway-data-goes-to-the-gateways-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenAI-compatible gateway (data goes to the gateway's operator)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#self-hosted-data-stays-on-your-server" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1470,6 +1511,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#openai-compatible-gateway-data-goes-to-the-gateways-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenAI-compatible gateway (data goes to the gateway's operator)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#self-hosted-data-stays-on-your-server" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1517,6 +1569,18 @@ sidebar can switch provider and model for <strong>this browser session</strong>
 without writing <code>.env</code>.</p>
 <p>Copy <a href="https://github.com/VectorInstitute/AIXEval/blob/main/.env.example"><code>.env.example</code></a>.
 Only the selected provider's key is required.</p>
+<p>Each provider's SDK is an optional extra: install <code>aixeval[anthropic]</code>,
+<code>aixeval[openai]</code> (also covers <code>vllm</code> and <code>openai_compatible</code>) or
+<code>aixeval[gemini]</code>. Choosing a provider whose extra is missing fails with
+the install command to run.</p>
+<div class="admonition note">
+<p class="admonition-title">Where <code>.env</code> is read</p>
+<p>The <code>aixeval</code> CLI and the Streamlit app load <code>.env</code> from the
+directory you launch them in. Python code that imports <code>aixeval</code>
+does not read <code>.env</code>: call <code>dotenv.load_dotenv()</code> first, or pass
+settings directly to <code>aixeval.build_client(provider, model,
+api_key=..., base_url=...)</code>.</p>
+</div>
 <h2 id="hosted-apis-data-leaves-your-machine">Hosted APIs (data leaves your machine)<a class="headerlink" href="#hosted-apis-data-leaves-your-machine" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1550,6 +1614,38 @@ Only the selected provider's key is required.</p>
 </table>
 <p>These send live-judge prompts to that vendor. See
 <a href="../privacy-and-data/">Privacy and data</a>.</p>
+<h2 id="openai-compatible-gateway-data-goes-to-the-gateways-operator">OpenAI-compatible gateway (data goes to the gateway's operator)<a class="headerlink" href="#openai-compatible-gateway-data-goes-to-the-gateways-operator" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th><code>JUDGE_PROVIDER</code></th>
+<th>Key</th>
+<th>Model env var</th>
+<th>Default model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openai_compatible</code></td>
+<td><code>OPENAI_COMPATIBLE_API_KEY</code></td>
+<td><code>JUDGE_MODEL_OPENAI_COMPATIBLE</code> (<strong>required</strong>, no default)</td>
+<td>:</td>
+</tr>
+</tbody>
+</table>
+<p>Required: <code>OPENAI_COMPATIBLE_BASE_URL</code>, the gateway's <code>/v1</code> URL. Use this
+for a team or institutional proxy, LiteLLM, or any hosted endpoint that
+speaks OpenAI Chat Completions. If the gateway rejects an explicit
+<code>temperature</code> for your model, set <code>OPENAI_COMPATIBLE_SEND_TEMPERATURE=0</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">aixeval</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_client</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">judge</span> <span class="o">=</span> <span class="n">build_client</span><span class="p">(</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="s2">&quot;openai_compatible&quot;</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="s2">&quot;gpt-oss-120b&quot;</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">base_url</span><span class="o">=</span><span class="s2">&quot;https://gateway.example/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">api_key</span><span class="o">=</span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span></code></pre></div>
 <h2 id="self-hosted-data-stays-on-your-server">Self-hosted (data stays on your server)<a class="headerlink" href="#self-hosted-data-stays-on-your-server" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1576,8 +1672,8 @@ Only the selected provider's key is required.</p>
 run. Replay a scenario to reuse <code>saved_run.json</code> verdicts; turn replay
 off to call the sidebar judge.</p>
 <p>The CLI uses <code>.env</code> (or the process environment) only:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">JUDGE_PROVIDER</span><span class="o">=</span>vllm<span class="w"> </span><span class="nv">JUDGE_MODEL_VLLM</span><span class="o">=</span>Qwen2.5-7B-Instruct<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>uv<span class="w"> </span>run<span class="w"> </span>aixeval<span class="w"> </span>score<span class="w"> </span>fixtures/simple_match.json<span class="w"> </span>--live-judges<span class="w"> </span>grounding
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">JUDGE_PROVIDER</span><span class="o">=</span>vllm<span class="w"> </span><span class="nv">JUDGE_MODEL_VLLM</span><span class="o">=</span>Qwen2.5-7B-Instruct<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>uv<span class="w"> </span>run<span class="w"> </span>aixeval<span class="w"> </span>score<span class="w"> </span>fixtures/simple_match.json<span class="w"> </span>--live-judges<span class="w"> </span>grounding
 </span></code></pre></div>
 
 
