@@ -6,7 +6,9 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-Targets **0.2.0**: AIXeval as an installable library for other projects.
+## [0.2.0] — 2026-12-11
+
+AIXeval as an installable library for other projects.
 
 ### Added
 

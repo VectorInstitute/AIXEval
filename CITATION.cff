@@ -24,8 +24,8 @@ keywords:
   - agents
   - LLM-as-judge
   - scorecard
-version: 0.1.1
-date-released: "2026-11-23"
+version: 0.2.0
+date-released: "2026-12-11"
 preferred-citation:
   type: software
   title: AIXeval
