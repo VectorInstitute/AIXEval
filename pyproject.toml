@@ -206,3 +206,5 @@ markers = [
 [tool.typos.default.extend-words]
 # Electronic health record, used as a tool-name prefix in healthcare fixtures.
 ehr = "ehr"
+# Melanie Sclar, first author of FormatSpread (cited by format_robustness).
+sclar = "sclar"

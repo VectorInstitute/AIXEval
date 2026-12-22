@@ -1,7 +1,7 @@
 # User guide
 
 AIXeval scores a **saved** agent run. It does not execute the agent.
-Ingest a dump or trace, score a 47-metric catalog, and read an
+Ingest a dump or trace, score a 49-metric catalog, and read an
 eight-question card. The [metric catalog](metric-catalog.md) lists every
 metric id and required fields.
 

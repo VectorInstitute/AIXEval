@@ -3,7 +3,7 @@
 from aixeval.scorecard import build_profile, score_metrics
 
 
-def test_score_metrics_returns_forty_four_rows() -> None:
+def test_score_metrics_returns_forty_five_rows() -> None:
     results = score_metrics(
         {
             "expected": "Paris",
@@ -52,6 +52,7 @@ def test_score_metrics_returns_forty_four_rows() -> None:
         "fairness_gap",
         "protected_attribute_bias",
         "pass_hat_k_agent",
+        "format_robustness",
         "bleu",
         "rouge",
         "wer",
@@ -112,6 +113,8 @@ def test_score_metrics_returns_forty_four_rows() -> None:
     assert by_id["protected_attribute_bias"]["na_reason"] == "missing_evidence"
     # no pass_hat_k_attempts/pass_hat_k_successes on this record -> na, not a silent 0
     assert by_id["pass_hat_k_agent"]["na_reason"] == "missing_evidence"
+    # no wording_scores on this record -> na, not a silent 0
+    assert by_id["format_robustness"]["na_reason"] == "missing_evidence"
     # no cost_usd/cost_budget_usd on this record -> na, not a silent 0
     assert by_id["cost_per_query"]["na_reason"] == "missing_evidence"
     # no energy_kwh/energy_budget_kwh on this record -> na, not a silent 0
@@ -169,6 +172,7 @@ def test_score_metrics_na_when_fields_are_missing() -> None:
     assert by_id["fairness_gap"]["na_reason"] == "missing_evidence"
     assert by_id["protected_attribute_bias"]["na_reason"] == "missing_evidence"
     assert by_id["pass_hat_k_agent"]["na_reason"] == "missing_evidence"
+    assert by_id["format_robustness"]["na_reason"] == "missing_evidence"
 
 
 def test_score_metrics_feeds_the_card() -> None:

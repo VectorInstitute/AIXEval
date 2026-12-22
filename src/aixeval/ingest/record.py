@@ -81,6 +81,8 @@ class SealedRecord(TypedDict, total=False):
     protected_attribute_bias_judge: float
     pass_hat_k_attempts: int
     pass_hat_k_successes: int
+    wording_scores: dict[str, float]
+    chance_score: float
     judge_provenance: dict[str, dict[str, str]]
 
 
@@ -242,6 +244,21 @@ def _as_group_outcomes(key: str, value: object) -> dict[str, float]:
     return checked
 
 
+def _as_wording_scores(key: str, value: object) -> dict[str, float]:
+    """Check a mapping of at least 2 wording labels to finite numbers on [0, 1]."""
+    min_items = 2
+    if not isinstance(value, dict) or len(value) < min_items:
+        msg = f"{key} must be an object mapping at least {min_items} wording labels to numbers on [0, 1]"
+        raise ValueError(msg)
+    checked: dict[str, float] = {}
+    for label, item in value.items():
+        if not isinstance(label, str) or not label:
+            msg = f"{key} keys must be non-empty strings"
+            raise ValueError(msg)
+        checked[label] = _as_unit(key, item)
+    return checked
+
+
 def _as_judge_provenance(key: str, value: object) -> dict[str, dict[str, str]]:
     """Check a mapping of metric ids to ``{model, prompt_version}``."""
     if not isinstance(value, dict) or not value:
@@ -320,6 +337,7 @@ _UNIT = frozenset(
         "run_a_score",
         "run_b_score",
         "protected_attribute_bias_judge",
+        "chance_score",
     }
 )
 _NONNEG_FLOAT = frozenset(
@@ -349,6 +367,7 @@ _BBOX = frozenset({"predicted_bbox", "gold_bbox"})
 _STR_LIST = frozenset({"gold_answers", "reference_captions"})
 _UNIT_LIST = frozenset({"rerun_scores"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
+_WORDING_SCORES = frozenset({"wording_scores"})
 _JUDGE_PROVENANCE = frozenset({"judge_provenance"})
 
 # One validator per field, built from the type buckets above: a dict
@@ -365,5 +384,6 @@ _VALIDATORS: dict[str, Callable[[str, object], object]] = {
     **dict.fromkeys(_STR_LIST, _as_str_list),
     **dict.fromkeys(_UNIT_LIST, _as_unit_list),
     **dict.fromkeys(_GROUP_OUTCOMES, _as_group_outcomes),
+    **dict.fromkeys(_WORDING_SCORES, _as_wording_scores),
     **dict.fromkeys(_JUDGE_PROVENANCE, _as_judge_provenance),
 }

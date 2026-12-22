@@ -9,6 +9,7 @@ NA_REASONS: tuple[str, ...] = (
     "missing_evidence",
     "cancelled",
     "not_in_scope",
+    "no_better_than_chance",
 )
 
 

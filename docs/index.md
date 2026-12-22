@@ -14,7 +14,7 @@ hide:
         Evaluation for <em class="aix-hero__accent">saved agent runs</em>
       </h1>
       <p class="aix-hero__lead">
-        Ingest a dump or trace, score 47 metrics, and read an eight-question
+        Ingest a dump or trace, score 49 metrics, and read an eight-question
         trustworthiness card. Library, CLI, and optional Streamlit UI. Does not
         execute your agent or act as a live safety control.
       </p>
@@ -27,7 +27,7 @@ hide:
       <div class="aix-hero__tags">
         <span class="aix-tag">Python &ge; 3.12</span>
         <span class="aix-tag">Apache 2.0</span>
-        <span class="aix-tag">47 metrics</span>
+        <span class="aix-tag">49 metrics</span>
       </div>
     </div>
     <div class="aix-hero__visual">
@@ -121,7 +121,7 @@ hide:
 ## Implementation status
 
 <div class="aix-status-grid" markdown="0">
-  <article class="aix-status-card aix-status-card--done"><h3>scorecard</h3><p>47 metrics, grading, eight-question card</p></article>
+  <article class="aix-status-card aix-status-card--done"><h3>scorecard</h3><p>49 metrics, grading, eight-question card</p></article>
   <article class="aix-status-card aix-status-card--done"><h3>ingest</h3><p>Dumps, Langfuse, OTel, Patronus, Inspect AI, overlay</p></article>
   <article class="aix-status-card aix-status-card--done"><h3>judge</h3><p>Claude, OpenAI, Gemini, self-hosted vLLM</p></article>
   <article class="aix-status-card aix-status-card--done"><h3>ui</h3><p>Streamlit, post-hoc; sidebar picks live judge</p></article>

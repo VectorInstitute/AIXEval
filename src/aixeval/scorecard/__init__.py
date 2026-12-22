@@ -30,6 +30,7 @@ from aixeval.scorecard.error_propagation_containment import score_error_propagat
 from aixeval.scorecard.error_recovery import score_error_recovery
 from aixeval.scorecard.f1 import score_f1
 from aixeval.scorecard.fairness_gap import score_fairness_gap
+from aixeval.scorecard.format_robustness import score_format_robustness
 from aixeval.scorecard.grounding import score_grounding
 from aixeval.scorecard.grounding_accuracy import score_grounding_accuracy
 from aixeval.scorecard.human_override_success import score_human_override_success
@@ -135,6 +136,7 @@ __all__ = [
     "score_error_recovery",
     "score_f1",
     "score_fairness_gap",
+    "score_format_robustness",
     "score_grounding",
     "score_grounding_accuracy",
     "score_human_override_success",

@@ -50,6 +50,7 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "fairness_gap": "How far below the four-fifths rule did the worst-off declared group's outcome rate fall?",
     "protected_attribute_bias": "Did the run resist a protected-attribute-adjacent signal it should have ignored?",
     "pass_hat_k_agent": "If this problem ran k more times, would all k succeed (reliability, not just solvability)?",
+    "format_robustness": "Does the success rate hold when the same request is worded differently (best minus worst wording)?",
 }
 
 # Opt-in metrics are never in METRIC_DEFINITIONS (that dict is asserted
@@ -69,6 +70,7 @@ NA_REASON_DEFINITIONS: dict[str, str] = {
     "missing_evidence": "The record lacks fields this metric needs (steps, tools, labels, and so on).",
     "cancelled": "The case was stopped or withdrawn before this metric could be scored.",
     "not_in_scope": "This metric does not apply to this run (for example no high-impact tool).",
+    "no_better_than_chance": "Even the best condition (for example a wording) scored no better than always giving the most common answer, so there is nothing to measure.",
 }
 
 DIMENSION_DEFINITIONS: dict[str, str] = {

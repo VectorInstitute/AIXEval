@@ -1,7 +1,7 @@
 # AIXeval
 
 Post-hoc scorecard for a **saved** agent run: ingest a dump or trace,
-score it against a 47-metric catalog, and read an eight-question card
+score it against a 49-metric catalog, and read an eight-question card
 (capability, robustness, safety, fairness, transparency, governance,
 oversight, efficiency), each graded 0–4. Use the Streamlit UI, the
 `aixeval` CLI, or the Python library. The toolkit does **not** execute
@@ -39,7 +39,7 @@ metrics (LLM calls). See [Judge providers](docs/judge-providers.md).
 | Install, UI, CLI, tests | [`docs/user_guide.md`](docs/user_guide.md) |
 | Use from your own Python project | [`docs/getting-started/library.md`](docs/getting-started/library.md) |
 | Eight dimensions, bands, hard stops | [`docs/methodology.md`](docs/methodology.md) |
-| Metric catalog (all 47 ids) | [`docs/metric-catalog.md`](docs/metric-catalog.md) |
+| Metric catalog (all 49 ids) | [`docs/metric-catalog.md`](docs/metric-catalog.md) |
 | Add or change a metric | [`docs/extending/add-a-metric.md`](docs/extending/add-a-metric.md) |
 | About, acknowledgments, citation | [`docs/about/index.md`](docs/about/index.md) |
 | What a grade does *not* mean | [`docs/interpreting-results.md`](docs/interpreting-results.md) |
