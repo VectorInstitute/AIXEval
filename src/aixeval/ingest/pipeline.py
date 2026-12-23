@@ -11,6 +11,7 @@ and cannot auto-derive: it never guesses a gold field.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -21,6 +22,14 @@ from aixeval.ingest.overlay import build_overlay_fields
 from aixeval.ingest.record import validate_record
 from aixeval.ingest.trace import Span, collect_trace_input_texts, detect_and_parse, format_trajectory
 from aixeval.ingest.trace_inspect import parse_inspect_sample, read_inspect_eval
+
+
+# Chat roles whose text comes from outside the run. Every other role
+# (assistant, tool, function, ...) is the agent's own work.
+_GIVEN_ROLES = frozenset({"user", "human", "system", "developer"})
+_MESSAGE_KEYS = frozenset({"content", "parts", "tool_calls", "function_call"})
+# LangChain logs a message's role under ``type``, with these names.
+_LANGCHAIN_TYPES = frozenset({"human", "system", "ai", "tool", "function"})
 
 
 @dataclass
@@ -84,7 +93,11 @@ def ingest_any(
     ``audit_contamination``, only meaningful for a trace, runs
     ``audit_expected_in_inputs`` against every span's own ``input``
     text (``collect_trace_input_texts``) once ``expected`` is on the
-    record. Off by default, same as the audit function's own default.
+    record. For a Langfuse trace it also reads the structured inputs
+    (chat messages, dicts) of model calls, which spans do not keep; in a
+    chat history only user and system text is searched, not the agent's
+    own replies or tool results. Off by default, same as the audit
+    function's own default.
     Skipped entirely when ``declared_fields`` already asserts
     ``contaminated`` explicitly: a human's declared ground truth
     always wins over the automated check, never the other way round.
@@ -120,7 +133,7 @@ def ingest_any(
     contamination_evidence = None
     if audit_contamination and "contaminated" not in (declared_fields or {}):
         merged, contamination_evidence = audit_expected_in_inputs(
-            merged, collect_trace_input_texts(spans), enabled=True
+            merged, _audit_input_texts(payload, spans), enabled=True
         )
     record = validate_record(merged)
     return IngestResult(
@@ -165,6 +178,76 @@ def ingest_inspect_eval(data: bytes, *, declared_fields: dict[str, Any] | None =
             IngestResult(record=record, spans=spans, trajectory=format_trajectory(spans), source_kind="trace")
         )
     return results
+
+
+def _audit_input_texts(payload: dict[str, Any], spans: list[Span]) -> tuple[str, ...]:
+    """Every input text the contamination audit should search.
+
+    Spans keep plain-string inputs only, so a Langfuse model call whose
+    ``input`` is a list or dict is read from ``payload`` instead. Only
+    GENERATION observations are read this way: chain state, handoffs and
+    tool arguments can hold the agent's own answer, and a leak that matters
+    reaches a model call anyway. Text values are searched one by one rather
+    than as one JSON string, which would escape quotes, newlines and accents
+    and hide a leak.
+    """
+    texts = list(collect_trace_input_texts(spans))
+    observations = payload.get("observations")
+    if isinstance(observations, list):
+        for item in observations:
+            is_model_call = isinstance(item, dict) and item.get("type") == "GENERATION"
+            if is_model_call and isinstance(item.get("input"), dict | list):
+                texts.extend(_given_texts(item["input"]))
+    return tuple(texts)
+
+
+def _given_texts(value: object) -> Iterator[str]:
+    """Yield the text in ``value`` that came from outside the run.
+
+    Langfuse logs a model call's input as the whole conversation so far, so
+    a list holding chat messages is read as a conversation: only its user
+    and system messages count. Any other dict or list yields every string
+    and number in it, without dict keys.
+    """
+    if isinstance(value, dict):
+        role = _message_role(value)
+        if role is None:
+            for item in value.values():
+                yield from _given_texts(item)
+        elif role in _GIVEN_ROLES:
+            yield from _message_texts(value.get("content", value.get("parts")))
+    elif isinstance(value, list):
+        messages = [item for item in value if isinstance(item, dict) and _message_role(item) is not None]
+        for item in messages or value:
+            yield from _given_texts(item)
+    elif isinstance(value, str):
+        yield value
+    elif isinstance(value, int | float) and not isinstance(value, bool):
+        yield str(value)
+
+
+def _message_role(value: dict[str, Any]) -> str | None:
+    """Return a chat message's role, or ``None`` if ``value`` is not one."""
+    role = value.get("role")
+    if isinstance(role, str) and not _MESSAGE_KEYS.isdisjoint(value):
+        return role
+    kind = value.get("type")
+    if isinstance(kind, str) and kind in _LANGCHAIN_TYPES and "content" in value:
+        return kind
+    return None
+
+
+def _message_texts(content: object) -> Iterator[str]:
+    """Yield a message's text. Of a content part, only its ``text`` counts.
+
+    That leaves out part labels (``image_url``) and the tool results some
+    providers nest inside a user message.
+    """
+    if isinstance(content, list):
+        for part in content:
+            yield from _given_texts(part.get("text") if isinstance(part, dict) else part)
+    else:
+        yield from _given_texts(content)
 
 
 def _trace_fallback_fields(spans: list[Span]) -> dict[str, Any]:
