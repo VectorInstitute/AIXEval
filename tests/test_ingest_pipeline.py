@@ -85,6 +85,100 @@ def test_audit_contamination_catches_a_leak_in_a_spans_own_input() -> None:
     assert "route YYZ-LHR" in result.contamination_evidence
 
 
+@pytest.mark.parametrize(
+    "structured_input",
+    [
+        [{"role": "user", "content": 'Context: gate "14C" at Zürich'}],
+        [{"role": "user", "content": [{"type": "text", "text": 'Context: gate "14C" at Zürich'}]}],
+        [{"role": "system", "content": 'Context: gate "14C" at Zürich'}, {"role": "user", "content": "Which gate?"}],
+        {"messages": [{"type": "human", "content": 'Context: gate "14C" at Zürich'}]},
+        {"context": 'Context: gate "14C" at Zürich'},
+    ],
+    ids=["chat-messages", "content-parts", "system-message", "langchain-messages", "dict"],
+)
+def test_audit_contamination_catches_a_leak_in_a_structured_input(structured_input: object) -> None:
+    # Spans drop non-string input, so the audit has to read it from the
+    # payload. The quotes and the accent would be escaped in a JSON string.
+    payload = {"observations": [{"id": "g1", "type": "GENERATION", "input": structured_input, "output": "14C"}]}
+    result = ingest_any(payload, declared_fields={"expected": 'gate "14C" at Zürich'}, audit_contamination=True)
+    assert result.record["contaminated"] is True
+    assert result.record["cancelled"] is True
+    assert result.contamination_evidence is not None
+    assert result.spans is not None
+    assert result.spans[0].input is None
+
+
+_QUESTION = {"role": "user", "content": "Which gate does AC870 leave from?"}
+_TOOL_CALL = {
+    "role": "assistant",
+    "tool_calls": [{"id": "c1", "function": {"name": "check_gate", "arguments": '{"gate": "Gate 14C"}'}}],
+}
+
+
+@pytest.mark.parametrize(
+    "history",
+    [
+        [_QUESTION, {"role": "tool", "content": "Gate 14C, Terminal 1"}],
+        [_QUESTION, {"role": "function", "name": "lookup", "content": "Gate 14C, Terminal 1"}],
+        [_QUESTION, {"role": "assistant", "content": "Gate 14C"}, {"role": "user", "content": "Are you sure?"}],
+        [_QUESTION, _TOOL_CALL],
+        [_QUESTION, {"role": "user", "content": [{"type": "tool_result", "content": "Gate 14C, Terminal 1"}]}],
+        [_QUESTION, {"type": "function_call_output", "call_id": "c1", "output": "Gate 14C, Terminal 1"}],
+        {"messages": [{"type": "human", "content": "Which gate?"}, {"type": "tool", "content": "Gate 14C"}]},
+    ],
+    ids=[
+        "tool-message",
+        "function-message",
+        "assistant-reply",
+        "assistant-tool-call",
+        "claude-tool-result",
+        "openai-responses-tool-output",
+        "langchain-tool-message",
+    ],
+)
+def test_audit_contamination_ignores_the_agents_own_work_in_chat_history(history: object) -> None:
+    # Langfuse logs each model call's input as the whole conversation so far.
+    # An answer the agent looked up or already gave is not a leak.
+    payload = {"observations": [{"id": "g1", "type": "GENERATION", "input": history, "output": "Gate 14C"}]}
+    result = ingest_any(payload, declared_fields={"expected": "Gate 14C"}, audit_contamination=True)
+    assert "contaminated" not in result.record
+    assert "cancelled" not in result.record
+    assert result.contamination_evidence is None
+
+
+@pytest.mark.parametrize(
+    ("observation_type", "structured_input"),
+    [
+        ("CHAIN", {"question": "Which gate?", "draft_answer": "Gate 14C"}),
+        ("AGENT", {"task": "Confirm the gate is Gate 14C"}),
+        ("SPAN", {"gate": "Gate 14C"}),
+        ("TOOL", {"gate": "Gate 14C"}),
+    ],
+    ids=["chain-state", "agent-handoff", "span-tool-arguments", "tool-arguments"],
+)
+def test_audit_contamination_reads_structured_input_from_model_calls_only(
+    observation_type: str, structured_input: dict
+) -> None:
+    # Chain state, handoffs and tool arguments can hold the agent's own
+    # answer. A leak that matters also reaches a GENERATION input.
+    payload = {"observations": [{"id": "o1", "type": observation_type, "input": structured_input, "output": "ok"}]}
+    result = ingest_any(payload, declared_fields={"expected": "Gate 14C"}, audit_contamination=True)
+    assert "contaminated" not in result.record
+    assert result.contamination_evidence is None
+
+
+@pytest.mark.parametrize("expected", ["user", "content", "text", "image_url"])
+def test_audit_contamination_ignores_chat_message_labels(expected: str) -> None:
+    parts = [
+        {"type": "text", "text": "Which gate?"},
+        {"type": "image_url", "image_url": {"url": "https://example.com/board.png"}},
+    ]
+    payload = {"observations": [{"id": "g1", "type": "GENERATION", "input": [{"role": "user", "content": parts}]}]}
+    result = ingest_any(payload, declared_fields={"expected": expected}, audit_contamination=True)
+    assert "contaminated" not in result.record
+    assert result.contamination_evidence is None
+
+
 def test_audit_contamination_finds_nothing_when_expected_is_unrelated() -> None:
     payload = _load("langfuse_two_agent_run.json")
     result = ingest_any(payload, declared_fields={"expected": "completely unrelated text"}, audit_contamination=True)

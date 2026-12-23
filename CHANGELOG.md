@@ -6,6 +6,23 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Contamination audit (`ingest_any(..., audit_contamination=True)`) now
+  searches the structured input of Langfuse model calls (chat messages,
+  content parts, dicts), not just plain-string inputs. Only text given to
+  the run is searched (user, system and developer messages); the agent's
+  own replies, tool results, tool arguments and chain state are skipped,
+  so an answer the agent looked up is not reported as a leak.
+
+### Security
+
+- The `metrics` extra now requires `transformers>=5.25.0`
+  (CVE-2026-145808); the lock moves to transformers 5.27.1 and
+  huggingface-hub 2.8.0.
+- CI pip-audit ignores GHSA-rr9w-vmjp-9cg9 (Pillow `ImageMath`, no fixed
+  release yet). AIXeval does not use `ImageMath`.
+
 ## [0.2.0] — 2026-12-11
 
 AIXeval as an installable library for other projects.

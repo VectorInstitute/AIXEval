@@ -31,6 +31,7 @@ gemini = ["google-genai>=2.24.0"]
 # Opt-in model-backed metrics (bertscore, clip_score). Pulls torch.
 metrics = [
     "bert-score>=0.3.13",
+    "transformers>=5.25.0",  # Pinning version to address CVE-2026-145808 (also imported by clip_score, toxicity)
     "pillow>=13.0.0",  # Pinning version to address PYSEC-2026-4327 and related
 ]
 # Inspect AI `.eval` archives compressed with Zstandard.

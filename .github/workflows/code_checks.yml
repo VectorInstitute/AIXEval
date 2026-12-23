@@ -63,7 +63,11 @@ jobs:
 
       - name: pip-audit (gh-action-pip-audit)
         uses: pypa/gh-action-pip-audit@v1.1.0
+        # GHSA-rr9w-vmjp-9cg9 (pillow ImageMath crash, CVE-2026-137940) has no
+        # fixed release yet and AIXEval never calls ImageMath. Remove it once
+        # pillow ships a fix.
         with:
           virtual-environment: .venv/
           ignore-vulns: |
             GHSA-4xh5-x5gv-qwph
+            GHSA-rr9w-vmjp-9cg9
