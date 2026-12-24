@@ -29,6 +29,19 @@ def test_a_wording_that_throws_the_agent_off_scores_worse() -> None:
     assert result["grade"] == 3
 
 
+@pytest.mark.parametrize(
+    ("best", "worst", "raw_score", "grade"),
+    [(0.9, 0.7, 0.8, 4), (1.0, 0.8, 0.8, 4), (0.9, 0.5, 0.6, 3), (0.7, 0.1, 0.4, 2), (0.9, 0.1, 0.2, 1)],
+)
+def test_a_spread_on_a_grade_boundary_gets_the_higher_grade(
+    best: float, worst: float, raw_score: float, grade: int
+) -> None:
+    # Unrounded, 1 - (0.9 - 0.7) is 0.7999999999999999, just under the cutoff.
+    result = score_format_robustness({"wording_scores": {"a": best, "b": worst}})
+    assert result["raw_score"] == raw_score
+    assert result["grade"] == grade
+
+
 def test_many_wordings_use_the_widest_pair() -> None:
     result = score_format_robustness({"wording_scores": {"a": 0.9, "b": 0.8, "c": 0.4}})
     assert result["raw_score"] == pytest.approx(0.5)

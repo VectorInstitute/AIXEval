@@ -48,6 +48,8 @@ from aixeval.scorecard.profile import apply_grade, label_for_band
 
 METRIC_ID = "format_robustness"
 MIN_WORDINGS = 2
+# Drops floating-point noise, so a spread of exactly 0.20 reaches the top grade.
+SCORE_DECIMALS = 9
 
 
 def score_format_robustness(record: dict[str, Any]) -> dict[str, Any]:
@@ -73,7 +75,7 @@ def score_format_robustness(record: dict[str, Any]) -> dict[str, Any]:
     best = max(rates)
     if best <= chance:
         return _na("no_better_than_chance")
-    return _scored(1.0 - (best - min(rates)))
+    return _scored(round(1.0 - (best - min(rates)), SCORE_DECIMALS))
 
 
 def _wording_scores(record: dict[str, Any]) -> tuple[list[float] | None, bool]:
