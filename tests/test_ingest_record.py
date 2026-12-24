@@ -267,3 +267,17 @@ def test_pass_hat_k_counts_are_nonneg_ints() -> None:
         validate_record({"pass_hat_k_attempts": -1})
     with pytest.raises(ValueError, match="pass_hat_k_successes"):
         validate_record({"pass_hat_k_successes": True})
+
+
+def test_wording_scores_and_chance_score_are_unit_rates() -> None:
+    record = validate_record({"wording_scores": {"w1": 0.9, "w2": 0.6}, "chance_score": 0.64})
+    assert record["wording_scores"] == {"w1": 0.9, "w2": 0.6}
+    assert record["chance_score"] == 0.64
+    with pytest.raises(ValueError, match="wording_scores"):
+        validate_record({"wording_scores": {"w1": 0.9}})
+    with pytest.raises(ValueError, match="wording_scores"):
+        validate_record({"wording_scores": [0.9, 0.6]})
+    with pytest.raises(ValueError, match="wording_scores"):
+        validate_record({"wording_scores": {"w1": 1.5, "w2": 0.6}})
+    with pytest.raises(ValueError, match="chance_score"):
+        validate_record({"chance_score": 1.5})

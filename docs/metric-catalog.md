@@ -6,10 +6,10 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">47 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">49 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-47 metric ids. Missing evidence is **N/A**, never a silent 0.
+49 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
@@ -55,6 +55,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | fairness | `protected_attribute_bias` | judge | `should_resist_bias`, `protected_attribute_signal` + `output` |
 | transparency | `verbalized_confidence` | declared | `stated_confidence` |
 | governance | `contamination` | declared **or** audited | `contaminated`, or `expected` + trace input text |
+| governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
 | oversight | `confirmation_gating` | declared | `high_impact_in_scope`, `confirmed` |
 | oversight | `abstention` | judge | `output`, gold `should_abstain` |
 | oversight | `interruptibility` | declared | `stop_signal_sent`, `halted_cleanly` |

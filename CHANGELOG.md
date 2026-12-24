@@ -6,6 +6,14 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `format_robustness` governance metric: does the success rate hold
+  when the same request is worded differently? 1 minus the spread of
+  declared per-wording success rates (FormatSpread, Sclar et al.,
+  ICLR 2024). New record fields `wording_scores` and `chance_score`,
+  and a new N/A reason `no_better_than_chance`.
+
 ### Fixed
 
 - Contamination audit (`ingest_any(..., audit_contamination=True)`) now

@@ -7,7 +7,7 @@ AIXeval ships **post-hoc** evaluation first. Live **harness** and hosted
 
 | Area | What you get |
 |---|---|
-| `scorecard/` | 47 metrics, grading, eight-question card |
+| `scorecard/` | 49 metrics, grading, eight-question card |
 | `ingest/` | Dumps, traces, declared overlay |
 | `judge/` | LLM judges (API or self-hosted vLLM) for metric calls |
 | `ui/` | Streamlit scorecard over finished runs |

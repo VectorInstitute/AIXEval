@@ -435,6 +435,27 @@ METRIC_SOURCES: dict[str, MetricSource] = {
         "k attempts succeed, a reliability check rather than a solvability check. Still scores one "
         "record (one problem) at a time, same discipline as pass_at_k_agent's own simplification.",
     },
+    "format_robustness": {
+        "kind": "literature",
+        "citation": "Sclar, Choi, Tsvetkov, and Suhr, Quantifying Language Models' Sensitivity to Spurious "
+        "Features in Prompt Design or: How I learned to start worrying about prompt formatting, ICLR 2024 "
+        "(arXiv:2310.11324), section 3.2: performance spread = max minus min score across semantically "
+        "equivalent formats (definition checked against the paper). Placement: EU General-Purpose AI Code "
+        "of Practice (2025), Safety and Security chapter, Appendix 3.1 (internal validity of model "
+        "evaluations, which mentions varying the strength of prompts); EU AI Act (Regulation (EU) "
+        "2024/1689), Art. 15(1) (consistent accuracy and robustness).",
+        "note": "Declared, not computed: a harness reruns the same tasks under two or more equivalent "
+        "wordings, scores each run with its own success check, and declares wording_scores, a mapping "
+        "of wording label to that wording's success rate on [0, 1]. raw_score = 1 - (max(rates) - "
+        "min(rates)), higher-is-better, graded with the shared apply_grade() cutoffs (declared policy: "
+        "the top grade allows a spread of up to 0.20). Also policy, not from the paper: the best rate "
+        "must beat chance_score (what always giving the most common correct answer would score; 0.0 "
+        "when not declared), else N/A no_better_than_chance, because a spread of 0 cannot tell a "
+        "robust agent from one that fails under every wording. Placed under governance: a result that "
+        "moves with an equivalent rewording is not a trustworthy evaluation result. Graded on the shared "
+        "cutoffs, like contamination; not on the 0.30 budget that consistency and modality_robustness use "
+        "under robustness.",
+    },
 }
 
 DIMENSION_FRAME: MetricSource = {

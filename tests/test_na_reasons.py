@@ -35,4 +35,5 @@ def test_starter_list_is_open_to_more_ids() -> None:
         "missing_evidence",
         "cancelled",
         "not_in_scope",
+        "no_better_than_chance",
     )
