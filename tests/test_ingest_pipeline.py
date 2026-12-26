@@ -48,7 +48,14 @@ def test_a_log_downloaded_from_the_langfuse_ui_gives_the_same_record_as_the_api(
     as_text = {"output": json.dumps(json.dumps(chat)), "metadata": '{"expected": "Paris"}'}
     api = ingest_any({**trace, "observations": observations})
     assert ingest_any({"trace": {**trace, **as_text}, "observations": observations}) == api
-    assert api.record == {"expected": "Paris", "output": "Paris", "latency_sec": 3.2, "steps": 1}
+    assert api.record == {
+        "expected": "Paris",
+        "output": "Paris",
+        "latency_sec": 3.2,
+        "steps": 1,
+        "log_steps_total": 1,
+        "log_steps_complete": 1,
+    }
 
 
 @pytest.mark.parametrize("output", ["42", "{not json", "yes"])

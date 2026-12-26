@@ -24,7 +24,7 @@ from aixeval.judge.live import (
 from aixeval.judge.metric_suggester import suggest_relevant_metrics
 from aixeval.judge.runner import run_protected_attribute_bias_detector
 from aixeval.reband import reband_profile
-from aixeval.scorecard.definitions import definition_for_any_metric
+from aixeval.scorecard.definitions import definition_for_any_metric, describe_findings
 from aixeval.scorecard.hard_stops import explain_hard_stops
 from aixeval.scorecard.metrics import ALL_METRIC_IDS, METRIC_DIMENSION, OPT_IN_METRICS, POSTHOC_METRICS
 from aixeval.scorecard.profile import (
@@ -934,6 +934,9 @@ def _render_results_section(selected_ids: set[str]) -> None:
             grade = f"grade {row['grade']}/4 ({BAND_LABELS[row['grade']]})" if row["status"] == "scored" else "N/A"
             with st.expander(f"{row['metric_id']}: {grade}"):
                 st.write(explain_row(row, rationale))
+                findings = describe_findings(row)
+                if findings:
+                    st.text(findings)
     with tab_trace:
         render_trace(result.spans, key="trace_step")
     with tab_reband:

@@ -207,6 +207,16 @@ def test_subgoals_completed_and_total_are_nonneg_ints() -> None:
         validate_record({"subgoals_total": True})
 
 
+def test_log_step_counts_are_nonneg_ints() -> None:
+    record = validate_record({"log_steps_total": 7, "log_steps_complete": 4})
+    assert record["log_steps_total"] == 7
+    assert record["log_steps_complete"] == 4
+    with pytest.raises(ValueError, match="log_steps_total"):
+        validate_record({"log_steps_total": True})
+    with pytest.raises(ValueError, match="log_steps_complete"):
+        validate_record({"log_steps_complete": -1})
+
+
 def test_attempt_budget_is_nonneg_int_and_solved_within_budget_is_bool() -> None:
     record = validate_record({"attempt_budget": 3, "solved_within_budget": True})
     assert record["attempt_budget"] == 3

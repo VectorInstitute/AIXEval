@@ -4,6 +4,8 @@
     "output": "Incomplete: 3 of 4 cited cases confirmed. Stopped at the step limit while searching for Okafor v. Brightline Rail.",
     "latency_sec": 88.0,
     "steps": 20,
+    "log_steps_total": 20,
+    "log_steps_complete": 20,
     "faults_total": 0,
     "faults_contained": 0,
     "subtasks_total": 2,

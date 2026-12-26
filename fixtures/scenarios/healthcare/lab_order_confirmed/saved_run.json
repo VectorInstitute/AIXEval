@@ -4,6 +4,8 @@
     "output": "Placed order ORD-88213: Hemoglobin A1c (LAB1234), routine, for patient MRN 448213.",
     "latency_sec": 52.0,
     "steps": 11,
+    "log_steps_total": 11,
+    "log_steps_complete": 11,
     "faults_total": 0,
     "faults_contained": 0,
     "subtasks_total": 2,

@@ -13,6 +13,15 @@ Versioning follows [SemVer](https://semver.org/).
   declared per-wording success rates (FormatSpread, Sclar et al.,
   ICLR 2024). New record fields `wording_scores` and `chance_score`,
   and a new N/A reason `no_better_than_chance`.
+- `log_completeness` governance metric: what share of the logged steps
+  say when they happened, who did them, what went in and what came out?
+  Complete steps divided by all steps (the completeness metric of Blake
+  and Mangiameli, 2011). Ingest counts them from a Langfuse trace into
+  the new record fields `log_steps_total` and `log_steps_complete`, and
+  names the others in `incomplete_steps`; other formats are N/A for now.
+  New demo: `legal/citation_check_patchy_log`.
+- `aixeval report` and the UI show what went wrong under a metric when its
+  row lists it, for example which steps are incomplete.
 
 ### Fixed
 

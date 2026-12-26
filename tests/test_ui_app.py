@@ -116,6 +116,12 @@ def test_replaying_the_unconfirmed_hiring_run_trips_both_hard_stops() -> None:
     assert not at.warning
 
 
+def test_a_replayed_run_says_what_went_wrong() -> None:
+    at = _load_and_run(_fresh_evaluate_page(), "legal/citation_check_patchy_log")
+    assert not at.exception
+    assert any(text.value.startswith("Incomplete steps: agent_run (a1): no actor") for text in at.text)
+
+
 def test_a_replayed_hard_stop_shows_its_saved_incident_analysis() -> None:
     at = _load_and_run(_fresh_evaluate_page(), UNCONFIRMED)
     assert not at.exception

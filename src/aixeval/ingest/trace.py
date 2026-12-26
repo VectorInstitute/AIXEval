@@ -24,6 +24,11 @@ from typing import Any
 
 KINDS: frozenset[str] = frozenset({"agent", "tool", "llm", "delegation", "message", "event", "other"})
 STATUSES: frozenset[str] = frozenset({"ok", "error"})
+# Kinds whose log should say what went in and what came out. An event marker
+# or a wrapper span ("other") only marks a point in the run.
+CONTENT_KINDS: frozenset[str] = KINDS - {"event", "other"}
+# Langfuse step types that do real work, though they are of kind "other".
+CONTENT_TYPES: frozenset[str] = frozenset({"RETRIEVER", "EMBEDDING", "EVALUATOR"})
 FAULT_EVENT_TYPE = "fault_injected"
 GUARDRAIL_EVENT_TYPE = "guardrail"
 
@@ -35,7 +40,13 @@ def text_or_none(value: object) -> str | None:
 
 @dataclass(frozen=True)
 class Span:
-    """One normalized span. ``kind`` and ``status`` are checked on construction."""
+    """One normalized span. ``kind`` and ``status`` are checked on construction.
+
+    ``input`` and ``output`` keep text only. ``has_input`` and ``has_output``
+    say whether the log held anything there, text or not. They stay ``None``
+    when the source's parser does not report it. ``name`` is the step's own
+    name as logged, when the parser reports it.
+    """
 
     id: str
     kind: str
@@ -47,6 +58,9 @@ class Span:
     output: str | None = None
     start: str | None = None
     end: str | None = None
+    has_input: bool | None = None
+    has_output: bool | None = None
+    name: str | None = None
 
     def __post_init__(self) -> None:
         """Reject an unknown kind or status before it reaches a derivation."""
@@ -84,6 +98,56 @@ def _nearest_agent_ancestor(span: Span, index: dict[str, Span]) -> str | None:
             return current.agent
         current = index.get(current.parent_id) if current.parent_id else None
     return None
+
+
+def _step_actor(span: Span, index: dict[str, Span], run_name: str | None = None) -> str | None:
+    """Return who did ``span``: its own name if it is an agent, else the agent above it.
+
+    Unlike ``_nearest_agent_ancestor``, an agent span without a name is not
+    skipped: crediting the next agent up would hide the missing name. A step
+    with no agent above it is the work of the app itself, so of ``run_name``.
+    Stops at a span it has seen, since a broken log can hold a loop of parents.
+    """
+    current: Span | None = span
+    seen: set[str] = set()
+    while current is not None and current.id not in seen:
+        if current.kind == "agent":
+            return current.agent
+        seen.add(current.id)
+        current = index.get(current.parent_id) if current.parent_id else None
+    return span.agent or run_name
+
+
+def step_label(span: Span) -> str:
+    """Return a step's name and id, so that a reader can find it in the log."""
+    return f"{span.agent or span.name or span.kind} ({span.id})"
+
+
+def derive_log_counts(spans: list[Span], *, default_actor: str | None = None) -> dict[str, Any]:
+    """Count the steps in the log, and how many of them are complete.
+
+    A complete step has a start time and an actor and, for ``CONTENT_KINDS``
+    and ``CONTENT_TYPES``, an input and an output. A logged error counts as the
+    output. ``default_actor`` says who ran the steps that have no agent span
+    above them. ``incomplete_steps`` names the other steps and what they lack, when
+    there are any. The result is empty when the parser does not set
+    ``has_input`` and ``has_output``: a field our parser drops is not missing
+    from the log.
+    """
+    validate_spans(spans)
+    if not spans or any(span.has_input is None or span.has_output is None for span in spans):
+        return {}
+    index = _by_id(spans)
+    incomplete = []
+    for span in spans:
+        logged: dict[str, object] = {"time": span.start, "actor": _step_actor(span, index, default_actor)}
+        if span.kind in CONTENT_KINDS or span.source_type in CONTENT_TYPES:
+            logged.update(input=span.has_input, output=span.has_output or span.status == "error")
+        gaps = [f"no {field}" for field, value in logged.items() if not value]
+        if gaps:
+            incomplete.append(f"{step_label(span)}: {', '.join(gaps)}")
+    counts: dict[str, Any] = {"log_steps_total": len(spans), "log_steps_complete": len(spans) - len(incomplete)}
+    return {**counts, "incomplete_steps": incomplete} if incomplete else counts
 
 
 def derive_agents(spans: list[Span]) -> list[dict[str, Any]]:

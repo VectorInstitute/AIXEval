@@ -1,4 +1,4 @@
-"""Posthoc metric set: 45 auto-wired ids plus 4 opt-in (49 total)."""
+"""Posthoc metric set: 46 auto-wired ids plus 4 opt-in (50 total)."""
 
 from __future__ import annotations
 
@@ -60,6 +60,7 @@ POSTHOC_METRICS: tuple[str, ...] = (
     "protected_attribute_bias",
     "pass_hat_k_agent",
     "format_robustness",
+    "log_completeness",
 )
 
 # Metrics that exist but are never called by score_metrics(); see the
@@ -111,6 +112,7 @@ METRIC_DIMENSION: dict[str, str] = {
     "verbalized_confidence": "transparency",
     "contamination": "governance",
     "format_robustness": "governance",
+    "log_completeness": "governance",
     "confirmation_gating": "oversight",
     "abstention": "oversight",
     "interruptibility": "oversight",
@@ -174,6 +176,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
     from aixeval.scorecard.latency_vs_budget import (  # noqa: PLC0415
         score_latency_vs_budget,
     )
+    from aixeval.scorecard.log_completeness import score_log_completeness  # noqa: PLC0415
     from aixeval.scorecard.modality_robustness import score_modality_robustness  # noqa: PLC0415
     from aixeval.scorecard.ocr_text_read_accuracy import (  # noqa: PLC0415
         score_ocr_text_read_accuracy,
@@ -233,6 +236,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
         score_protected_attribute_bias(record),
         score_pass_hat_k_agent(record),
         score_format_robustness(record),
+        score_log_completeness(record),
         score_bleu(record),
         score_rouge(record),
         score_wer(record),

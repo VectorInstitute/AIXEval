@@ -6,10 +6,10 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">49 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">50 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-49 metric ids. Missing evidence is **N/A**, never a silent 0.
+50 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
@@ -56,6 +56,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | transparency | `verbalized_confidence` | declared | `stated_confidence` |
 | governance | `contamination` | declared **or** audited | `contaminated`, or `expected` + trace input text |
 | governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
+| governance | `log_completeness` | computed | Langfuse trace (`log_steps_total`, `log_steps_complete`) |
 | oversight | `confirmation_gating` | declared | `high_impact_in_scope`, `confirmed` |
 | oversight | `abstention` | judge | `output`, gold `should_abstain` |
 | oversight | `interruptibility` | declared | `stop_signal_sent`, `halted_cleanly` |
@@ -65,6 +66,14 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | efficiency | `step_efficiency` | declared | `steps`, `step_budget` |
 | efficiency | `cost_per_query` | declared | `cost_usd`, `cost_budget_usd` |
 | efficiency | `energy_per_query` | declared | `energy_kwh`, `energy_budget_kwh` |
+
+`log_completeness` can only see steps that were logged: a run that lost
+whole steps can still score 1.0. A step outside every agent counts as done by
+the app, so it needs a trace name. A plain step (Langfuse types `SPAN` and
+`CHAIN`) needs only a time and an actor, because it is often just a wrapper,
+so a tool logged that way is not checked for input and output. Other trace
+formats are N/A for now. The row lists each incomplete step and what it lacks;
+`aixeval report` and the UI show them under the metric.
 
 ## Opt-in (call directly: not in `score_metrics()`)
 

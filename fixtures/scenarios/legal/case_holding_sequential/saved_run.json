@@ -3,6 +3,8 @@
   "record": {
     "output": "In Meridian Fabrication Co. v. Castellan Logistics, Inc., 2019 WL 4471203 (N.D. Ill. 2019), the court held that a limitation-of-liability clause in a commercial shipping contract is enforceable against a sophisticated commercial party even where the resulting loss exceeds the clause's dollar cap, so long as the clause was conspicuously disclosed in the contract and was not the product of unequal bargaining power between the parties.",
     "steps": 3,
+    "log_steps_total": 3,
+    "log_steps_complete": 3,
     "trajectory_optimality_judge": 1.0,
     "grounding_judge": 1.0
   },

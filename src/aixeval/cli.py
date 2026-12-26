@@ -52,6 +52,7 @@ from aixeval.bundle import build_run_bundle, compare_bundles, read_run_bundle, r
 from aixeval.cross_run_consistency import ProblemRuns, score_cross_run_consistency
 from aixeval.ingest.pipeline import IngestResult, ingest_any, ingest_inspect_eval
 from aixeval.reband import reband_profile, reband_results
+from aixeval.scorecard.definitions import describe_findings
 from aixeval.scorecard.hard_stops import explain_hard_stops
 from aixeval.scorecard.metrics import ALL_METRIC_IDS, score_metrics
 from aixeval.scorecard.profile import (
@@ -526,6 +527,9 @@ def _print_metric_rows(rows: list[dict[str, Any]]) -> None:
             print(
                 f"  {row['metric_id']}: {row['raw_score']:.3f} -> grade {row['grade']}/4 ({label_for_band(row['grade'])})"
             )
+            findings = describe_findings(row)
+            if findings:
+                print(f"    {findings}")
         else:
             print(f"  {row['metric_id']}: N/A ({row.get('na_reason', 'unknown')})")
 

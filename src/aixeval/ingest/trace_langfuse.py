@@ -67,6 +67,9 @@ def _span(item: object) -> Span:
         output=text_or_none(item.get("output")),
         start=text_or_none(item.get("startTime")),
         end=text_or_none(item.get("endTime")),
+        has_input=item.get("input") not in (None, ""),
+        has_output=item.get("output") not in (None, ""),
+        name=text_or_none(item.get("name")) or None,
     )
 
 

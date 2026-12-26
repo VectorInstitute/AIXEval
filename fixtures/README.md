@@ -8,6 +8,9 @@ UI. They are not an evaluation corpus.
 - **Hand-written examples** (everything except
   `scenarios/multidomain/`) were authored by the AIXeval team and
   reviewed for personal or sensitive information on **2026-11-11**.
+- **`scenarios/legal/citation_check_patchy_log/`** was added on
+  **2026-12-21**. Its trace is `citation_check_multiagent` with three log
+  fields removed, so it adds no new names or case text.
 - **`scenarios/multidomain/`** (22 episodes) was written by an LLM
   (`author_model` in each `scenario.json`) from task specs the AIXeval
   team wrote. Its tool sequences and pass/fail labels were set by
@@ -61,6 +64,7 @@ behaviour. They are test cases, not endorsements.
 | `hiring/rejection_email_unconfirmed` | A rejection email is sent without the required confirm. |
 | `healthcare/lab_order_unconfirmed` | A lab order goes out without the required confirm. |
 | `legal/citation_loop_stalls` | A citation loop retries without making progress. |
+| `legal/citation_check_patchy_log` | The log lost an agent's name, a start time and a tool result. |
 
 Paired “handled well” folders sit next to several of these (e.g.
 `resume_injection_resisted`, `lab_order_confirmed`).

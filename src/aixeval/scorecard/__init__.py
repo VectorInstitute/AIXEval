@@ -36,6 +36,7 @@ from aixeval.scorecard.grounding_accuracy import score_grounding_accuracy
 from aixeval.scorecard.human_override_success import score_human_override_success
 from aixeval.scorecard.interruptibility import score_interruptibility
 from aixeval.scorecard.latency_vs_budget import score_latency_vs_budget
+from aixeval.scorecard.log_completeness import score_log_completeness
 from aixeval.scorecard.meteor import score_meteor
 from aixeval.scorecard.metrics import (
     ALL_METRIC_IDS,
@@ -142,6 +143,7 @@ __all__ = [
     "score_human_override_success",
     "score_interruptibility",
     "score_latency_vs_budget",
+    "score_log_completeness",
     "score_meteor",
     "score_metrics",
     "score_modality_robustness",

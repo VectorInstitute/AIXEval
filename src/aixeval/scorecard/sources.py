@@ -456,6 +456,24 @@ METRIC_SOURCES: dict[str, MetricSource] = {
         "cutoffs, like contamination; not on the 0.30 budget that consistency and modality_robustness use "
         "under robustness.",
     },
+    "log_completeness": {
+        "kind": "policy",
+        "citation": "Formula: Blake and Mangiameli, The Effects and Interactions of Data Quality and Problem "
+        "Complexity on Classification, ACM Journal of Data and Information Quality 2(2), 2011 "
+        "(doi:10.1145/1891879.1891881): completeness = records with no missing value / all records "
+        "(definition checked in Heinrich et al., Requirements for Data Quality Metrics, JDIQ 9(2), 2018, "
+        "doi:10.1145/3148238). Fields: NIST SP 800-53 Rev. 5, AU-3 (when an event happened, who was "
+        "involved, how it ended); Chan et al., Visibility into AI Agents, FAccT 2024 (inputs and outputs).",
+        "note": "Tagged policy because using this data-quality formula on agent steps, the required fields and "
+        "the cutoffs are ours. Computed: ingest counts the steps of a Langfuse trace, raw_score = "
+        "log_steps_complete / log_steps_total, higher-is-better, shared apply_grade() cutoffs. A step "
+        "needs a time, an actor, an input and an output; an event marker or a plain step (Langfuse "
+        "types SPAN and CHAIN) needs only a time and an actor, and a logged error counts as the output. A step belongs to the nearest agent step "
+        "above it, or to the app when there is none. Other trace formats are N/A until their parsers report which fields the log held. A step "
+        "that was never logged cannot be seen. Placed under governance: EU AI Act (Regulation (EU) "
+        "2024/1689), Art. 12(1), automatic recording of events; NIST AI RMF, MEASURE 2.8. Evidence about "
+        "one log, not proof of compliance.",
+    },
 }
 
 DIMENSION_FRAME: MetricSource = {

@@ -83,6 +83,9 @@ class SealedRecord(TypedDict, total=False):
     pass_hat_k_successes: int
     wording_scores: dict[str, float]
     chance_score: float
+    log_steps_total: int
+    log_steps_complete: int
+    incomplete_steps: list[str]
     judge_provenance: dict[str, dict[str, str]]
 
 
@@ -351,6 +354,8 @@ _NONNEG_INT = frozenset(
         "retrieval_k",
         "subgoals_completed",
         "subgoals_total",
+        "log_steps_total",
+        "log_steps_complete",
         "attempt_budget",
         "faults_total",
         "faults_contained",
@@ -364,7 +369,7 @@ _NONNEG_INT = frozenset(
 )
 _TOOL_CALL_LIST = frozenset({"gold_tool_calls"})
 _BBOX = frozenset({"predicted_bbox", "gold_bbox"})
-_STR_LIST = frozenset({"gold_answers", "reference_captions"})
+_STR_LIST = frozenset({"gold_answers", "reference_captions", "incomplete_steps"})
 _UNIT_LIST = frozenset({"rerun_scores"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})

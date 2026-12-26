@@ -79,6 +79,28 @@ def test_non_string_input_is_dropped_not_stringified() -> None:
     assert spans["t1"].input == "route YYZ-LHR"
 
 
+@pytest.mark.parametrize(
+    ("value", "logged"),
+    [
+        ("route YYZ-LHR", True),
+        ([{"role": "user", "content": "route YYZ-LHR"}], True),
+        ({}, True),  # a call with no arguments
+        ("", False),
+        (None, False),
+    ],
+)
+def test_has_input_and_has_output_say_whether_anything_was_logged(value: object, logged: bool) -> None:
+    payload = _payload()
+    payload["observations"][1].update(input=value, output=value)
+    span = {s.id: s for s in parse_langfuse_trace(payload)}["t1"]
+    assert (span.has_input, span.has_output) == (logged, logged)
+
+
+def test_every_span_keeps_its_logged_name() -> None:
+    payload = _payload()
+    assert [span.name for span in parse_langfuse_trace(payload)] == [item["name"] for item in payload["observations"]]
+
+
 def test_source_type_keeps_the_langfuse_type_string() -> None:
     spans = {s.id: s for s in parse_langfuse_trace(_payload())}
     assert spans["l1"].source_type == "GENERATION"

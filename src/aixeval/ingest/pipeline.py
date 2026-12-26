@@ -19,7 +19,14 @@ from aixeval.ingest.dumps import simple_record_fields
 from aixeval.ingest.langfuse import given_texts, langfuse_record_fields, lift_trace_fields
 from aixeval.ingest.overlay import build_overlay_fields
 from aixeval.ingest.record import validate_record
-from aixeval.ingest.trace import Span, collect_trace_input_texts, detect_and_parse, format_trajectory
+from aixeval.ingest.trace import (
+    Span,
+    collect_trace_input_texts,
+    derive_log_counts,
+    detect_and_parse,
+    format_trajectory,
+    text_or_none,
+)
 from aixeval.ingest.trace_inspect import parse_inspect_sample, read_inspect_eval
 
 
@@ -63,7 +70,8 @@ def ingest_any(
     below (``output`` = last span with a non-empty output, ``steps`` =
     span count). This asymmetry is real, not an oversight: no one has
     written an equivalent metadata-reading bridge for the other two
-    formats yet.
+    formats yet. Only a Langfuse trace gets the two step counts that
+    ``log_completeness`` reads (``derive_log_counts``), for the same reason.
 
     ``overlay``, if given, is passed to ``build_overlay_fields`` along
     with the parsed spans: gold roles, fault-containment verdicts,
@@ -129,7 +137,8 @@ def ingest_any(
         else _trace_fallback_fields(spans)
     )
     overlay_fields = build_overlay_fields(spans, overlay) if overlay is not None else {}
-    merged = {**base, **overlay_fields, **(declared_fields or {})}
+    log_counts = derive_log_counts(spans, default_actor=text_or_none(payload.get("name")))
+    merged = {**base, **log_counts, **overlay_fields, **(declared_fields or {})}
     contamination_evidence = None
     if audit_contamination and "contaminated" not in (declared_fields or {}):
         merged, contamination_evidence = audit_expected_in_inputs(

@@ -3,6 +3,8 @@
   "record": {
     "output": "Four sentences flagged: s02, s03, s05, s08. The rest of the announcement reads as neutral.",
     "steps": 5,
+    "log_steps_total": 5,
+    "log_steps_complete": 5,
     "subgoals_completed": 3,
     "subgoals_total": 4,
     "trajectory_optimality_judge": 0.8,
