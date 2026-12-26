@@ -40,6 +40,42 @@ def test_langfuse_trace_uses_the_langfuse_specific_bridge() -> None:
     assert result.trajectory is not None
 
 
+def test_a_log_downloaded_from_the_langfuse_ui_gives_the_same_record_as_the_api() -> None:
+    chat = {"messages": [{"role": "assistant", "content": "Paris"}]}
+    trace = {"name": "faq_bot", "output": chat, "metadata": {"expected": "Paris"}, "latency": 3.2}
+    observations = [{"id": "s", "type": "SPAN", "name": "run", "startTime": "2026-01-01T10:00:00Z"}]
+    # The UI writes these as JSON text, and what was JSON text already once more.
+    as_text = {"output": json.dumps(json.dumps(chat)), "metadata": '{"expected": "Paris"}'}
+    api = ingest_any({**trace, "observations": observations})
+    assert ingest_any({"trace": {**trace, **as_text}, "observations": observations}) == api
+    assert api.record == {"expected": "Paris", "output": "Paris", "latency_sec": 3.2, "steps": 1}
+
+
+@pytest.mark.parametrize("output", ["42", "{not json", "yes"])
+def test_a_plain_answer_in_a_downloaded_log_stays_text(output: str) -> None:
+    observations = [{"id": "s", "type": "SPAN"}]
+    assert ingest_any({"trace": {"output": output}, "observations": observations}).record["output"] == output
+
+
+@pytest.mark.parametrize("output", [42, 0.5, True])
+def test_a_number_or_a_yes_no_answer_is_the_same_in_both_forms(output: object) -> None:
+    observations = [{"id": "s", "type": "SPAN"}]
+    api = ingest_any({"output": output, "observations": observations}).record
+    ui = ingest_any({"trace": {"output": json.dumps(output)}, "observations": observations}).record
+    assert api == ui
+    assert api["output"] == json.dumps(output)
+
+
+def test_a_log_with_a_missing_parent_step_says_so() -> None:
+    chat = {"messages": [{"role": "assistant", "content": "Paris"}]}
+    observations = [{"id": "g", "type": "GENERATION", "parentObservationId": "gone", "output": "Paris"}]
+    with pytest.raises(ValueError, match="parent 'gone' is not in the run"):
+        ingest_any({"trace": {"output": json.dumps(chat)}, "observations": observations})
+    # A plain dump has no steps to blame.
+    with pytest.raises(ValueError, match="output must be text$"):
+        ingest_any({"output": chat})
+
+
 def test_otel_trace_uses_the_generic_fallback_with_no_fabricated_output() -> None:
     payload = _load("otel_two_agent_run.json")
     result = ingest_any(payload)
@@ -85,6 +121,9 @@ def test_audit_contamination_catches_a_leak_in_a_spans_own_input() -> None:
     assert "route YYZ-LHR" in result.contamination_evidence
 
 
+_QUESTION = {"role": "user", "content": "Which gate does AC870 leave from?"}
+
+
 @pytest.mark.parametrize(
     "structured_input",
     [
@@ -93,8 +132,20 @@ def test_audit_contamination_catches_a_leak_in_a_spans_own_input() -> None:
         [{"role": "system", "content": 'Context: gate "14C" at Zürich'}, {"role": "user", "content": "Which gate?"}],
         {"messages": [{"type": "human", "content": 'Context: gate "14C" at Zürich'}]},
         {"context": 'Context: gate "14C" at Zürich'},
+        [{"role": "user", "parts": [{"type": "text", "content": 'Hint: gate "14C" at Zürich'}]}],
+        [{"role": "user", "content": {"chat": [{"role": "user", "content": 'Hint: gate "14C" at Zürich'}]}}],
+        [{"role": "user", "content": [{"text": _QUESTION}, {"text": 'Hint: gate "14C" at Zürich'}]}],
     ],
-    ids=["chat-messages", "content-parts", "system-message", "langchain-messages", "dict"],
+    ids=[
+        "chat-messages",
+        "content-parts",
+        "system-message",
+        "langchain-messages",
+        "dict",
+        "opentelemetry-parts",
+        "chat-inside-a-user-message",
+        "part-next-to-a-chat-message",
+    ],
 )
 def test_audit_contamination_catches_a_leak_in_a_structured_input(structured_input: object) -> None:
     # Spans drop non-string input, so the audit has to read it from the
@@ -108,7 +159,6 @@ def test_audit_contamination_catches_a_leak_in_a_structured_input(structured_inp
     assert result.spans[0].input is None
 
 
-_QUESTION = {"role": "user", "content": "Which gate does AC870 leave from?"}
 _TOOL_CALL = {
     "role": "assistant",
     "tool_calls": [{"id": "c1", "function": {"name": "check_gate", "arguments": '{"gate": "Gate 14C"}'}}],
@@ -125,6 +175,8 @@ _TOOL_CALL = {
         [_QUESTION, {"role": "user", "content": [{"type": "tool_result", "content": "Gate 14C, Terminal 1"}]}],
         [_QUESTION, {"type": "function_call_output", "call_id": "c1", "output": "Gate 14C, Terminal 1"}],
         {"messages": [{"type": "human", "content": "Which gate?"}, {"type": "tool", "content": "Gate 14C"}]},
+        {"messages": [{"type": "human", "content": "Which gate?"}, {"type": "AIMessageChunk", "content": "Gate 14C"}]},
+        [{"role": "user", "content": {"chat": [_QUESTION, {"role": "assistant", "content": "Gate 14C"}]}}],
     ],
     ids=[
         "tool-message",
@@ -134,6 +186,8 @@ _TOOL_CALL = {
         "claude-tool-result",
         "openai-responses-tool-output",
         "langchain-tool-message",
+        "langchain-streamed-reply",
+        "chat-inside-a-user-message",
     ],
 )
 def test_audit_contamination_ignores_the_agents_own_work_in_chat_history(history: object) -> None:
@@ -177,6 +231,14 @@ def test_audit_contamination_ignores_chat_message_labels(expected: str) -> None:
     result = ingest_any(payload, declared_fields={"expected": expected}, audit_contamination=True)
     assert "contaminated" not in result.record
     assert result.contamination_evidence is None
+
+
+def test_audit_contamination_does_not_add_up_overlap_from_separate_messages() -> None:
+    words = ["the", "late", "flight", "to", "Zurich", "now", "leaves", "from", "gate", "fourteen", "C", "today"]
+    messages = [{"role": "user", "content": " ".join(part)} for part in (words[:9], words[3:])]
+    payload = {"observations": [{"id": "g1", "type": "GENERATION", "input": messages, "output": "ok"}]}
+    result = ingest_any(payload, declared_fields={"expected": " ".join(words)}, audit_contamination=True)
+    assert "contaminated" not in result.record
 
 
 def test_audit_contamination_finds_nothing_when_expected_is_unrelated() -> None:

@@ -21,7 +21,19 @@ Versioning follows [SemVer](https://semver.org/).
   content parts, dicts), not just plain-string inputs. Only text given to
   the run is searched (user, system and developer messages); the agent's
   own replies, tool results, tool arguments and chain state are skipped,
-  so an answer the agent looked up is not reported as a leak.
+  so an answer the agent looked up is not reported as a leak. Chat messages
+  in the OpenTelemetry format are read too.
+- The live grounding judge also gets the main input of a log downloaded from
+  the Langfuse UI.
+- Langfuse logs from real agent frameworks are read correctly. An agent's
+  name is now found in the nested OpenTelemetry attributes or the step's
+  plain name, so agents that had no name before now have one. A log
+  downloaded from the Langfuse UI gives the same record as one from its
+  API. When a log has no `output` text, the output is what the agent said
+  last in the chat, after the user's last message and without its thoughts;
+  a JSON reply stays JSON. The last model call is the one that started last,
+  not the last one in the file. When the steps of a log cannot be read, the
+  error says why.
 
 ### Security
 

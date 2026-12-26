@@ -80,8 +80,8 @@ Heavy one-time downloads where noted.
 ## Ingest shapes
 
 - **Dumps**: plain JSON records (`ingest/dumps.py`)
-- **Traces**: Langfuse, OpenTelemetry, Patronus-shaped, tau-bench via
-  `ingest/pipeline.ingest_any`
+- **Traces**: Langfuse (from its API or downloaded from its UI),
+  OpenTelemetry, Patronus-shaped, tau-bench via `ingest/pipeline.ingest_any`
 - **Inspect AI**: `.eval` archives via `ingest_inspect_eval`
 
 Declared fields and multi-agent overlays merge on top; see

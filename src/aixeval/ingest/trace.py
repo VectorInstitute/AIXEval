@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -108,6 +109,19 @@ def collect_trace_input_texts(spans: list[Span]) -> tuple[str, ...]:
     """
     validate_spans(spans)
     return tuple(span.input for span in spans if span.input)
+
+
+def moment(text: str | None) -> float | None:
+    """Return a logged time in seconds, from ISO 8601 or Unix nanoseconds, or None."""
+    if not text:
+        return None
+    if text.isdecimal() and len(text) > len("20261231"):
+        return int(text) / 1e9
+    try:
+        time = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return (time if time.tzinfo else time.replace(tzinfo=UTC)).timestamp()
 
 
 def derive_delegations(spans: list[Span]) -> list[dict[str, Any]]:

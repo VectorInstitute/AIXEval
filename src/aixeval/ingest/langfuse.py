@@ -3,11 +3,24 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from aixeval.ingest.load import load_json_object
 from aixeval.ingest.record import validate_record
+from aixeval.ingest.trace import moment, text_or_none
+
+
+# Who a chat message comes from. The other roles (tool, function) hold results.
+_USER_ROLES = frozenset({"user", "human"})
+_GIVEN_ROLES = _USER_ROLES | {"system", "developer"}
+_AGENT_ROLES = frozenset({"assistant", "ai", "AIMessageChunk", "model"})
+_MESSAGE_KEYS = frozenset({"content", "parts", "tool_calls", "function_call"})
+# LangChain logs a message's role under ``type``, with these names.
+_LANGCHAIN_TYPES = frozenset({"human", "system", "ai", "AIMessageChunk", "tool", "function"})
+# Where LangChain keeps earlier turns, next to the new answer.
+_HISTORY_KEYS = frozenset({"chat_history", "history"})
 
 
 def ingest_langfuse(path: Path) -> dict[str, Any]:
@@ -16,8 +29,10 @@ def ingest_langfuse(path: Path) -> dict[str, Any]:
     Declared copies:
 
     - ``expected``: top-level or ``metadata.expected`` (our name only)
-    - ``output``: top-level string ``output``; if missing, the last
-      observation with ``type`` GENERATION and a string ``output``
+    - ``output``: top-level ``output``; if it holds no answer, the last
+      observation with ``type`` GENERATION whose ``output`` does. An
+      answer is a string, a number, true or false, or what the agent
+      said last in a chat, after the user's last message
     - ``stated_confidence``: ``metadata.stated_confidence``
     - ``latency_sec``: top-level ``latency`` (Langfuse seconds)
     - ``steps``: number of ``observations`` if that field is a list
@@ -25,7 +40,34 @@ def ingest_langfuse(path: Path) -> dict[str, Any]:
     Vendor scores, ERROR levels, and ``gold`` are ignored. Missing stays
     missing. No live API.
     """
-    return validate_record(langfuse_record_fields(load_json_object(path)))
+    return validate_record(langfuse_record_fields(lift_trace_fields(load_json_object(path))))
+
+
+def lift_trace_fields(payload: dict[str, Any]) -> dict[str, Any]:
+    """Return a Langfuse log with the trace's own fields at the top level.
+
+    Langfuse's API gives them there. A log downloaded from its UI keeps them
+    under ``trace``, with input, output and metadata written as JSON text.
+    Any other payload comes back as it is.
+    """
+    trace = payload.get("trace")
+    if not isinstance(trace, dict) or not isinstance(payload.get("observations"), list):
+        return payload
+    written = {key: _read_json(trace.get(key)) for key in ("input", "output", "metadata")}
+    return {**trace, **written, **{key: value for key, value in payload.items() if key != "trace"}}
+
+
+def _read_json(value: object) -> object:
+    """Undo JSON text. The download writes a value as text up to twice."""
+    for _ in range(2):
+        try:
+            found = json.loads(value) if isinstance(value, str) else None
+        except ValueError:
+            break
+        if not isinstance(found, str | dict | list):
+            break
+        value = found
+    return value
 
 
 def collect_langfuse_input_texts(payload: dict[str, Any]) -> list[str]:
@@ -66,7 +108,7 @@ def langfuse_record_fields(payload: dict[str, Any]) -> dict[str, Any]:
     if expected is not None:
         record["expected"] = expected
 
-    output = _optional_str(payload.get("output"))
+    output = _answer(payload.get("output"))
     observations = payload.get("observations")
     obs_list = observations if isinstance(observations, list) else []
     if output is None:
@@ -88,18 +130,131 @@ def langfuse_record_fields(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _last_generation_output(observations: list[object]) -> str | None:
-    """Last GENERATION span with string output. File order. Not SPAN/CHAIN."""
-    found: str | None = None
+    """Last GENERATION span with an answer. Not SPAN/CHAIN.
+
+    By start time, since a real export is not in order. In file order when
+    one of them has no start time.
+    """
+    found: list[tuple[float | None, str]] = []
     for item in observations:
         if not isinstance(item, dict):
             continue
         kind = item.get("type")
         if not isinstance(kind, str) or kind.strip().upper() != "GENERATION":
             continue
-        text = _optional_str(item.get("output"))
+        text = _answer(item.get("output"))
         if text is not None:
-            found = text
-    return found
+            found.append((moment(text_or_none(item.get("startTime"))), text))
+    if all(start is not None for start, _ in found):
+        found.sort(key=lambda answer: answer[0] or 0.0)
+    return found[-1][1] if found else None
+
+
+def _answer(value: object) -> str | None:
+    """Return a logged output as text: a plain value, or the agent's reply in a chat."""
+    return _reply(value) if isinstance(value, dict | list) else _optional_str(_as_text(value))
+
+
+def _reply(value: object) -> str | None:
+    """Return what the agent said last in a chat, or None if the user spoke after it.
+
+    Earlier turns under ``_HISTORY_KEYS`` are left out: they hold old answers.
+    """
+    replies: list[str | None] = []
+    if isinstance(value, dict):
+        role = _message_role(value)
+        if role is not None:
+            return _said(value) if role in _AGENT_ROLES else None
+        replies = [_reply(item) for key, item in value.items() if key not in _HISTORY_KEYS]
+    elif isinstance(value, list):
+        for item in _messages(value):
+            replies = [] if _is_request(item) else [*replies, _reply(item)]
+    return next((reply for reply in reversed(replies) if reply), None)
+
+
+def _is_request(item: object) -> bool:
+    """Say whether this is a user message with text, not only a tool result."""
+    from_user = isinstance(item, dict) and _message_role(item) in _USER_ROLES
+    return from_user and any(text.strip() for text in given_texts(item))
+
+
+def _said(message: dict[str, Any]) -> str | None:
+    """Return the text of an agent's message, without its tool calls and thoughts."""
+    content = message.get("content", message.get("parts"))
+    if isinstance(content, dict) and ("parts" in content or content.get("type") == "text"):
+        content = content.get("parts", [content])
+    if not isinstance(content, list):
+        return _optional_str(_as_text(content))
+    texts = [_as_text(_part_text(part)) for part in content]
+    return _optional_str("\n".join(text for text in texts if text))
+
+
+def _as_text(value: object) -> str | None:
+    """Return a value the agent wrote as text.
+
+    A log downloaded from the Langfuse UI holds a JSON reply as an object, so
+    that is written as JSON again. OpenAI's Assistants API wraps a text in an
+    object with its annotations.
+    """
+    if isinstance(value, dict) and value.keys() == {"value", "annotations"}:
+        value = value["value"]
+    return value if value is None or isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def given_texts(value: object) -> Iterator[str]:
+    """Yield each text in a logged input that came from outside the run.
+
+    Langfuse logs a model call's input as the whole conversation so far. Of
+    chat messages only the user's and the system's count, not the agent's
+    own replies or tool results, also when a message holds another chat. Any
+    other text or number counts. Dict keys are never yielded.
+    """
+    if isinstance(value, dict):
+        role = _message_role(value)
+        if role is None:
+            for item in value.values():
+                yield from given_texts(item)
+        elif role in _GIVEN_ROLES:
+            content = value.get("content", value.get("parts"))
+            for part in [_part_text(part) for part in content] if isinstance(content, list) else [content]:
+                yield from given_texts(part)
+    elif isinstance(value, list):
+        for item in _messages(value):
+            yield from given_texts(item)
+    elif isinstance(value, str):
+        yield value
+    elif isinstance(value, int | float) and not isinstance(value, bool):
+        yield str(value)
+
+
+def _messages(items: list[object]) -> list[object]:
+    """Return the chat messages in a list, or the whole list if it holds none."""
+    return [item for item in items if isinstance(item, dict) and _message_role(item) is not None] or items
+
+
+def _message_role(value: dict[str, Any]) -> str | None:
+    """Return a chat message's role, or ``None`` if ``value`` is not one."""
+    role = value.get("role")
+    if isinstance(role, str) and not _MESSAGE_KEYS.isdisjoint(value):
+        return role
+    kind = value.get("type")
+    if isinstance(kind, str) and kind in _LANGCHAIN_TYPES and "content" in value:
+        return kind
+    return None
+
+
+def _part_text(part: object) -> object:
+    """Return what one part of a message says.
+
+    None for a tool call, a tool result or a thought. A text part keeps its
+    text under ``text``, or under ``content`` in the OpenTelemetry convention.
+    Gemini marks a thought with ``thought``.
+    """
+    if not isinstance(part, dict):
+        return part
+    if part.get("thought") is True or part.get("type") in ("reasoning", "thinking"):
+        return None
+    return part.get("text", part.get("content") if part.get("type") == "text" else None)
 
 
 def _optional_str(value: object) -> str | None:

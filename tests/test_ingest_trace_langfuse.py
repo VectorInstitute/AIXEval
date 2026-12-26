@@ -45,6 +45,27 @@ def test_name_template_is_the_fallback_when_metadata_is_missing() -> None:
     assert spans["a1"].agent == "planner"
 
 
+@pytest.mark.parametrize(
+    ("name", "metadata", "agent"),
+    [
+        ("planner", None, "planner"),  # all that the Langfuse SDK writes
+        ("invoke_agent planner", None, "planner"),
+        ("agent_run [planner]", None, "planner"),
+        ("call 7", {"attributes": {"gen_ai.agent.name": "planner"}}, "planner"),
+        ("call 7", {"attributes.gen_ai.agent.name": "planner"}, "planner"),
+        ("planner", {"attributes": {"gen_ai.agent.name": ""}}, "planner"),
+        ("agent_run", None, None),
+        ("agent_run []", {"attributes": "lost"}, None),
+        ("invoke_agent", {}, None),
+        (None, None, None),
+    ],
+)
+def test_an_agent_name_is_read_wherever_a_log_puts_it(name: str | None, metadata: object, agent: str | None) -> None:
+    payload = _payload()
+    payload["observations"][0].update(name=name, metadata=metadata)
+    assert parse_langfuse_trace(payload)[0].agent == agent
+
+
 def test_level_maps_to_status() -> None:
     spans = {s.id: s for s in parse_langfuse_trace(_payload())}
     assert spans["a1"].status == "ok"

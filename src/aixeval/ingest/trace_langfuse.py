@@ -1,19 +1,23 @@
 """Map a Langfuse export's observations into the normalized trace model.
 
-Field names are the ones verified against a real export: ``type``,
-``id``, ``parentObservationId``, ``level``, ``statusMessage``,
-``input``, ``output``, ``startTime``, ``endTime``, and the agent
-identity under ``metadata["attributes.gen_ai.agent.name"]``.
+Field names are the ones verified against real exports: ``type``,
+``name``, ``id``, ``parentObservationId``, ``level``, ``statusMessage``,
+``input``, ``output``, ``startTime``, ``endTime``. An agent's name is the
+logged OpenTelemetry attribute, or else the step's own name, which is all
+the Langfuse SDK writes.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from aixeval.ingest.trace import Span, text_or_none, validate_spans
+from aixeval.ingest.trace_otel import AGENT_NAME_ATTR
 
 
-AGENT_NAME_KEY = "attributes.gen_ai.agent.name"
+# A step name that only says that an agent ran, maybe with the agent's name after it.
+_AGENT_RUN = re.compile(r"(?:agent_run|invoke_agent|agent run)(?:\s+\[(.*)\]|\s+(.*))?")
 _KIND_BY_TYPE: dict[str, str] = {
     "AGENT": "agent",
     "TOOL": "tool",
@@ -22,8 +26,6 @@ _KIND_BY_TYPE: dict[str, str] = {
     "GUARDRAIL": "event",
 }
 _STATUS_BY_LEVEL: dict[str, str] = {"ERROR": "error", "DEFAULT": "ok"}
-_NAME_PREFIX = "agent_run ["
-_NAME_SUFFIX = "]"
 
 
 def parse_langfuse_trace(payload: dict[str, Any]) -> list[Span]:
@@ -58,7 +60,7 @@ def _span(item: object) -> Span:
         id=span_id,
         kind=kind,
         parent_id=text_or_none(item.get("parentObservationId")),
-        agent=_agent_identity(item) if kind == "agent" else None,
+        agent=_agent_name(item) if kind == "agent" else None,
         status=_STATUS_BY_LEVEL.get(level) if isinstance(level, str) else None,
         source_type=source_type if isinstance(source_type, str) else None,
         input=text_or_none(item.get("input")),
@@ -68,17 +70,27 @@ def _span(item: object) -> Span:
     )
 
 
-def _agent_identity(item: dict[str, Any]) -> str | None:
-    """Return the metadata agent attribute, falling back to the name template."""
+def _agent_name(item: dict[str, Any]) -> str | None:
+    """Return the agent's name, or None when the step only says that an agent ran."""
+    name = (text_or_none(item.get("name")) or "").strip()
+    run = _AGENT_RUN.fullmatch(name)
+    return _attribute(item, AGENT_NAME_ATTR) or ((run[1] or run[2]) if run else name) or None
+
+
+def _attribute(item: dict[str, Any], *names: str) -> str | None:
+    """Return the first of these OpenTelemetry attributes that is in the metadata.
+
+    Langfuse keeps them under ``attributes``. Some exports have one flat key
+    for each instead, such as ``attributes.gen_ai.agent.name``.
+    """
     metadata = item.get("metadata")
-    if isinstance(metadata, dict):
-        value = metadata.get(AGENT_NAME_KEY)
+    if not isinstance(metadata, dict):
+        return None
+    nested = metadata.get("attributes")
+    for name in names:
+        value = (nested.get(name) if isinstance(nested, dict) else None) or metadata.get(f"attributes.{name}")
         if isinstance(value, str) and value:
             return value
-    name = item.get("name")
-    if isinstance(name, str) and name.startswith(_NAME_PREFIX) and name.endswith(_NAME_SUFFIX):
-        inner = name[len(_NAME_PREFIX) : -len(_NAME_SUFFIX)]
-        return inner or None
     return None
 
 
