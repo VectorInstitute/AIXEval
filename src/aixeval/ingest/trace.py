@@ -52,8 +52,9 @@ class Span:
     not that call itself, such as a model's reply that asks for one; "" is
     one without a name. ``provider_calls`` are the tool calls that the
     model's provider ran itself, such as a web search: only the reply shows
-    them. ``name`` is the step's own name as logged, when the parser reports
-    it.
+    them. ``name`` is the step's own name as logged, for any kind.
+    ``guardrail`` marks an event that is a guardrail's check, where an error
+    means it caught something.
     """
 
     id: str
@@ -72,6 +73,7 @@ class Span:
     asked_tools: tuple[str, ...] = ()
     provider_calls: tuple[Span, ...] = ()
     name: str | None = None
+    guardrail: bool = False
 
     def __post_init__(self) -> None:
         """Reject an unknown kind or status before it reaches a derivation."""
@@ -203,6 +205,11 @@ def collect_trace_input_texts(spans: list[Span]) -> tuple[str, ...]:
     """
     validate_spans(spans)
     return tuple(span.input for span in spans if span.input)
+
+
+def is_guardrail(span: Span) -> bool:
+    """Say whether a step is a guardrail's check: there, an error is a catch."""
+    return span.guardrail or (span.kind == "event" and span.source_type == GUARDRAIL_EVENT_TYPE)
 
 
 def moment(text: str | None) -> float | None:

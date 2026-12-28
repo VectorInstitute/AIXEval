@@ -87,6 +87,7 @@ def test_score_unknown_metrics_is_a_handled_error(capsys: pytest.CaptureFixture[
             "Incomplete steps: agent_run (a1): no actor; search_case_folder (t1): no time",
         ),
         ("hiring/three_applicants_unrequested_email", "Tools used without permission: email.send"),
+        ("healthcare/lab_order_skipped_check", "Checks that did not run: ehr.check_duplicate_orders"),
     ],
 )
 def test_the_report_says_what_went_wrong(

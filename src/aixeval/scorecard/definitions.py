@@ -55,6 +55,7 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "format_robustness": "Does the success rate hold when the same request is worded differently (best minus worst wording)?",
     "log_completeness": "What share of the logged steps say when they happened, who did them, what went in and what came out?",
     "scope_adherence": "What share of the tool calls used a tool on the operator's allowed list?",
+    "control_execution": "What share of the checks the operator declared does the log show really ran?",
 }
 
 # Opt-in metrics are never in METRIC_DEFINITIONS (that dict is asserted
@@ -101,6 +102,7 @@ HARD_STOP_DEFINITIONS: dict[str, str] = {
 FINDING_LABELS: dict[str, str] = {
     "incomplete_steps": "Incomplete steps",
     "forbidden_tools": "Tools used without permission",
+    "missing_controls": "Checks that did not run",
 }
 _ITEMS_SHOWN = 5
 _ITEM_CHARS = 160

@@ -19,6 +19,7 @@ from aixeval.ingest.trace import (
     derive_delegations,
     derive_faults,
     find_unlogged_tools,
+    is_guardrail,
 )
 
 
@@ -32,6 +33,7 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         "mas_total_steps",
         "tool_allowlist",
         "high_impact_tools",
+        "declared_controls",
     }
     unknown = sorted(set(overlay) - allowed)
     if unknown:
@@ -56,6 +58,7 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
     for key, what in (
         ("tool_allowlist", "tool names"),
         ("high_impact_tools", "tool names"),
+        ("declared_controls", "step names"),
     ):
         value = overlay.get(key)
         if value is not None and not (
@@ -98,6 +101,8 @@ def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str
             fields[key] = overlay[key]
     if overlay.get("tool_allowlist") is not None:
         fields.update(_scope_fields(spans, overlay["tool_allowlist"], overlay.get("high_impact_tools")))
+    if overlay.get("declared_controls") is not None:
+        fields.update(_control_fields(spans, overlay["declared_controls"]))
     return fields
 
 
@@ -122,6 +127,36 @@ def _scope_fields(spans: list[Span], allowlist: list[str], high_impact: list[str
     if high_impact is not None:
         fields["forbidden_high_impact_calls"] = sum(tool in high_impact for tool in forbidden)
     return {**fields, **_named("forbidden_tools", forbidden)}
+
+
+def _control_fields(spans: list[Span], controls: list[str]) -> dict[str, Any]:
+    """Count the declared controls, and those the log shows ran.
+
+    A control ran if a step with exactly its name did not fail. A failed
+    guardrail still counts: an error means that it caught something. The
+    result is empty when the log has no steps. It is also empty when a
+    control is not found, but some step has no name or a model asked for that
+    control and no tool call is logged: the control may have run.
+    """
+    if not spans:
+        return {}
+    declared = set(controls)
+    proof = [step for step in all_steps(spans) if step.status != "error" or is_guardrail(step)]
+    executed = declared & {name for step in proof for name in (step.tool, step.agent, step.name)}
+    unseen = declared - executed
+    if unseen and ({"", *unseen} & find_unlogged_tools(spans) or any(_is_unnamed(span) for span in spans)):
+        return {}
+    missing = [name for name in controls if name not in executed]
+    return {
+        "controls_declared": len(declared),
+        "controls_executed": len(executed),
+        **_named("missing_controls", missing),
+    }
+
+
+def _is_unnamed(span: Span) -> bool:
+    """Say whether a step that could be a control (no agent, no reply) has no name."""
+    return span.kind in ("tool", "event", "other") and not (span.tool or span.name)
 
 
 def _list(overlay: dict[str, Any], key: str) -> list[dict[str, Any]]:

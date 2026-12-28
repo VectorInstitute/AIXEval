@@ -37,6 +37,8 @@ from aixeval.ingest.trace import Span, text_or_none, validate_spans
 
 AGENT_SPAN_ID = "agent"
 DEFAULT_AGENT_NAME = "agent"
+# How tau-bench's own environment writes that a call did not work.
+_ERROR_RESULTS = ("Error:", "Unknown action ")
 
 
 def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_AGENT_NAME) -> list[Span]:
@@ -114,10 +116,12 @@ def _tool_spans(message_index: int, tool_calls: list[Any], tool_results: dict[st
                 id=f"tool:{message_index}:{call_index}",
                 kind="tool",
                 parent_id=AGENT_SPAN_ID,
+                status=None if output is None else "error" if output.startswith(_ERROR_RESULTS) else "ok",
                 source_type=name,
                 input=_args_text(function.get("arguments")),
                 output=output,
                 tool=name,
+                name=name,
             )
         )
     return spans

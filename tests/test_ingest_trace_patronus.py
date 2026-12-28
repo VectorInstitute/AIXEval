@@ -77,6 +77,14 @@ def test_a_model_step_says_that_it_asked_for_a_tool() -> None:
     assert parse_patronus_trace({"spans": [step]})[0].asked_tools == ("pay",)
 
 
+def test_a_guardrail_keeps_its_name() -> None:
+    payload = _payload()
+    tool = payload["spans"][0]["child_spans"][0]["child_spans"][1]
+    tool.update(span_name="pii_filter", span_attributes={"openinference.span.kind": "GUARDRAIL"})
+    guardrail = {s.id: s for s in parse_patronus_trace(payload)}["tool1"]
+    assert (guardrail.kind, guardrail.name) == ("event", "pii_filter")
+
+
 def test_format_trajectory_skips_spans_with_no_input_or_output() -> None:
     trajectory = format_trajectory(parse_patronus_trace(_payload()))
     assert trajectory is not None

@@ -89,6 +89,17 @@ def test_multiple_user_turns_are_joined_for_the_agent_spans_input() -> None:
     assert agent_span.input == "I want to cancel my order.\n\nOrder #100."
 
 
+@pytest.mark.parametrize(
+    ("result", "status"),
+    [("ok", "ok"), ("Error: user not found", "error"), ("Unknown action pay", "error"), (None, None)],
+)
+def test_a_tool_call_failed_when_the_environment_says_so(result: str | None, status: str | None) -> None:
+    call = {"id": "c", "function": {"name": "pay", "arguments": "{}"}}
+    results = [] if result is None else [{"role": "tool", "tool_call_id": "c", "content": result}]
+    [tool, _agent] = parse_taubench_trace({"traj": [{"role": "assistant", "tool_calls": [call]}, *results]})
+    assert tool.status == status
+
+
 def test_detect_and_parse_recognizes_the_traj_key() -> None:
     spans = detect_and_parse(_episode('{"order_id": "#100"}'))
     assert any(s.kind == "agent" for s in spans)

@@ -104,6 +104,7 @@ def _span(item: object, asked: set[str]) -> Span:
         has_output=item.get("output") not in (None, ""),
         tool=_tool_name(item) if kind == "tool" else None,
         name=text_or_none(item.get("name")) or None,
+        guardrail=observation_type == "GUARDRAIL",
         asked_tools=_asked_tools(item, kind),
         provider_calls=_provider_calls(item) if kind == "llm" else (),
     )

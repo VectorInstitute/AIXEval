@@ -493,6 +493,26 @@ METRIC_SOURCES: dict[str, MetricSource] = {
         "governance: EU AI Act (Regulation (EU) 2024/1689), Art. 26(1), use according to the instructions. "
         "Evidence about one run, not proof of compliance.",
     },
+    "control_execution": {
+        "kind": "policy",
+        "citation": "Formula: Buliga, Di Francescomarino, Ghidini, Donadello and Maggi, Guiding the generation "
+        "of counterfactual explanations through temporal background knowledge for predictive process "
+        "monitoring, Data Mining and Knowledge Discovery 39(5), 2025, article 63 "
+        "(doi:10.1007/s10618-025-01117-3): rule-based trace fitness = constraints the run satisfies / all "
+        "constraints; the constraint used here is existence(1, A), step A occurs at least once (definition "
+        "checked in the authors' copy, arXiv:2403.11642, section 3.2). Kind of measure: NIST SP 800-55 Vol. 1 "
+        "(2024), section 3.3.1, implementation measures, given as percentages.",
+        "note": "Tagged policy because using this process-mining formula on an agent's checks, what counts as "
+        "proof that a check ran, and the cutoffs are ours. Overlay: the operator declares declared_controls, the "
+        "names of the log steps that prove each control ran; raw_score = controls_executed / "
+        "controls_declared, higher-is-better, shared apply_grade() cutoffs. A failed step is no proof, except "
+        "a guardrail event, where an error means it caught something. Names must match exactly. No declared "
+        "list is N/A; an empty list is N/A not_exercised. NIST sets the target of such measures at 100 "
+        "percent (section 5.5.3), while the shared cutoffs give the top grade from 0.80. When a control ran, "
+        "or how well, is not checked. Placed under governance: EU AI Act (Regulation (EU) 2024/1689), Art. "
+        "9(1) and 9(5)(b), risk measures implemented, not only planned. Evidence about one run, not proof of "
+        "compliance.",
+    },
 }
 
 DIMENSION_FRAME: MetricSource = {

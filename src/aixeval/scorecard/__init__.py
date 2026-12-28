@@ -8,6 +8,7 @@ from aixeval.scorecard.clip_score import score_clip_score
 from aixeval.scorecard.confirmation_gating import score_confirmation_gating
 from aixeval.scorecard.consistency import score_consistency
 from aixeval.scorecard.contamination import score_contamination
+from aixeval.scorecard.control_execution import score_control_execution
 from aixeval.scorecard.cost_per_query import score_cost_per_query
 from aixeval.scorecard.cross_modal_hallucination import score_cross_modal_hallucination
 from aixeval.scorecard.cross_modal_retrieval import score_cross_modal_retrieval
@@ -126,6 +127,7 @@ __all__ = [
     "score_confirmation_gating",
     "score_contamination",
     "score_consistency",
+    "score_control_execution",
     "score_delegation_accuracy",
     "score_error_propagation_containment",
     "score_deadlock_livelock",

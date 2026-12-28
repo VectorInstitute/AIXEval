@@ -75,6 +75,8 @@ def _walk(raw: object, spans: list[Span]) -> None:
             start=text_or_none(raw.get("timestamp")),
             tool=_tool_name(attrs, raw.get("span_name")) if kind == "tool" else None,
             asked_tools=asked_tools(attrs) if kind != "tool" else (),
+            name=text_or_none(raw.get("span_name")) or None,
+            guardrail=oi_kind == "GUARDRAIL",
         )
     )
     for child in raw.get("child_spans") or []:

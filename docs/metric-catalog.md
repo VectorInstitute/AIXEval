@@ -6,10 +6,10 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">51 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">52 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-51 metric ids. Missing evidence is **N/A**, never a silent 0.
+52 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
@@ -58,6 +58,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
 | governance | `log_completeness` | computed | Langfuse trace (`log_steps_total`, `log_steps_complete`) |
 | governance | `scope_adherence` | overlay | `tool_allowlist` (optional `high_impact_tools`) + trace |
+| governance | `control_execution` | overlay | `declared_controls` + trace |
 | oversight | `confirmation_gating` | declared | `high_impact_in_scope`, `confirmed` |
 | oversight | `abstention` | judge | `output`, gold `should_abstain` |
 | oversight | `interruptibility` | declared | `stop_signal_sent`, `halted_cleanly` |
@@ -93,6 +94,13 @@ that was asked for and is not among them counts as never run. All this also
 holds for the other metrics that read tool calls. Inspect AI logs are N/A for
 now: they take no overlay. A forbidden call to a high-impact tool also fires a
 [hard stop](methodology.md#hard-stop-cutoffs-declared-policy).
+
+`control_execution` checks only that a declared step ran, not when or how
+well. Declare controls that leave a step in every run: a guardrail logged only
+when it triggers, or an approval given in the chat text, looks like it never
+ran. A step that failed is no proof, except a guardrail: there, an error means
+that it caught something. A log without any step is N/A. Inspect AI logs are
+N/A for now.
 
 ## Opt-in (call directly: not in `score_metrics()`)
 

@@ -112,6 +112,7 @@ def _spans_from(raw: object) -> list[Span]:
             end=text_or_none(raw.get("endTimeUnixNano")),
             tool=_tool_name(attrs, raw.get("name")) if kind == "tool" else None,
             asked_tools=asked_tools(attrs) if kind != "tool" else (),
+            name=text_or_none(raw.get("name")) or None,
         )
     ]
     for index, event in enumerate(_list(raw.get("events"))):
@@ -123,6 +124,7 @@ def _spans_from(raw: object) -> list[Span]:
                     parent_id=span_id,
                     source_type=event["name"],
                     start=text_or_none(event.get("timeUnixNano")),
+                    name=event["name"] or None,
                 )
             )
     return spans

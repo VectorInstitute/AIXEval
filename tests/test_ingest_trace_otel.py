@@ -45,6 +45,13 @@ def test_agent_identity_is_the_gen_ai_agent_name_attribute() -> None:
     assert spans["t1t1t1t1t1t1t1t1"].agent is None
 
 
+def test_spans_and_events_keep_their_logged_names() -> None:
+    payload = _otel_payload()
+    payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["events"] = [{"name": "pii_filter"}]
+    names = [span.name for span in parse_otel_trace(payload)]
+    assert names[:3] == ["invoke_agent planner", "pii_filter", "execute_tool search_flights"]
+
+
 def test_tool_name_is_the_attribute_or_else_the_span_name() -> None:
     payload = _otel_payload()
     tool = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][1]

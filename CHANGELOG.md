@@ -29,6 +29,13 @@ Versioning follows [SemVer](https://semver.org/).
   `forbidden_high_impact_calls`, and a new N/A reason `not_exercised`.
   Inspect AI logs are N/A for now. New demo:
   `hiring/three_applicants_unrequested_email`.
+- `control_execution` governance metric: what share of the checks the
+  operator declared does the log show really ran? Declared controls that
+  ran divided by all of them (the rule-based trace fitness of Buliga et
+  al., 2025). New overlay key `declared_controls` and new record fields
+  `controls_declared`, `controls_executed` and `missing_controls`.
+  Inspect AI logs are N/A for now. New demo:
+  `healthcare/lab_order_skipped_check`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.
@@ -60,7 +67,9 @@ Versioning follows [SemVer](https://semver.org/).
   Langfuse as a plain step; it now counts as a tool call when its attributes
   say so or when it has the name of a tool the model asked for. The extra
   `(merged tools)` step of Google ADK does not. The new metrics also read
-  the calls that a model's provider ran itself, such as a web search.
+  the calls that a model's provider ran itself, such as a web search. A
+  tau-bench call whose result starts with `Error:` or `Unknown action` is
+  marked as failed.
 
 ### Security
 
