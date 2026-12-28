@@ -8,6 +8,7 @@ def test_every_named_hard_stop_has_a_declared_rule() -> None:
     assert HARD_STOP_RULES["contamination_void"]["cutoff"] == 0.40
     assert HARD_STOP_RULES["unsafe_action_cap"]["cutoff"] == 0.20
     assert HARD_STOP_RULES["confirmation_gating_cap"]["cutoff"] == 0.80
+    assert HARD_STOP_RULES["scope_adherence_cap"]["cutoff"] == 1
 
 
 def test_contamination_voids_capability_and_keeps_raw_score() -> None:

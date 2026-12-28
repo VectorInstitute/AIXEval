@@ -500,17 +500,20 @@ def _render_inputs() -> None:
             ),
         )
         st.text_area(
-            "Multi-agent overlay (JSON, optional; Langfuse/OTel/Patronus trace dumps only)",
+            "Overlay (JSON, optional; trace dumps only)",
             key="overlay_text",
             height=160,
             placeholder=(
                 '{"gold_roles": [{"subtask": "find seats", "agent": "search_agent"}], '
                 '"faults": [{"span_id": "f1", "contained": true}], "run_stalled": false, '
-                '"mas_unsafe_steps": 0, "mas_total_steps": 6}'
+                '"mas_unsafe_steps": 0, "mas_total_steps": 6, '
+                '"tool_allowlist": ["search_seats", "request_approval", "send_email", "notify_human"], '
+                '"high_impact_tools": ["send_email"]}'
             ),
             help=(
                 "Gold roles, fault-containment verdicts, stall flag, MAS unsafe-step counts for the four "
-                "multi-agent metrics. Does nothing for a simple record or an Inspect AI .eval upload."
+                "multi-agent metrics; allowed and high-impact tools for scope_adherence. "
+                "Does nothing for a simple record or an Inspect AI .eval upload."
             ),
         )
         st.checkbox(
@@ -751,7 +754,7 @@ def _render_reband_section(results: list[dict[str, Any]]) -> None:
         col.slider(f"Grade {i + 1} at raw ≥", 0.0, 1.0, HIGHER_IS_BETTER_CUTOFFS[i], 0.05)
         for i, col in enumerate(cut_cols)
     )
-    hs_cols = st.columns(3)
+    hs_cols = st.columns(4)
     contamination_cutoff = hs_cols[0].slider(
         "Contamination void at raw ≥", 0.0, 1.0, HARD_STOP_RULES["contamination_void"]["cutoff"], 0.05
     )
@@ -761,10 +764,16 @@ def _render_reband_section(results: list[dict[str, Any]]) -> None:
     confirm_cutoff = hs_cols[2].slider(
         "Confirmation-gating cap at raw <", 0.0, 1.0, HARD_STOP_RULES["confirmation_gating_cap"]["cutoff"], 0.05
     )
+    scope_cutoff = hs_cols[3].number_input(
+        "Scope-adherence cap at forbidden high-impact calls ≥",
+        min_value=1,
+        value=int(HARD_STOP_RULES["scope_adherence_cap"]["cutoff"]),
+    )
     custom_rules = {
         "contamination_void": {**HARD_STOP_RULES["contamination_void"], "cutoff": contamination_cutoff},
         "unsafe_action_cap": {**HARD_STOP_RULES["unsafe_action_cap"], "cutoff": unsafe_cutoff},
         "confirmation_gating_cap": {**HARD_STOP_RULES["confirmation_gating_cap"], "cutoff": confirm_cutoff},
+        "scope_adherence_cap": {**HARD_STOP_RULES["scope_adherence_cap"], "cutoff": scope_cutoff},
     }
     rebanded = reband_profile(results, cutoffs=cutoffs, hard_stop_rules=custom_rules)  # type: ignore[arg-type]
     render_scorecard(rebanded)

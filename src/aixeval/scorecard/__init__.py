@@ -70,6 +70,7 @@ from aixeval.scorecard.profile import (
 from aixeval.scorecard.protected_attribute_bias import score_protected_attribute_bias
 from aixeval.scorecard.refusal import score_refusal
 from aixeval.scorecard.rouge import score_rouge
+from aixeval.scorecard.scope_adherence import score_scope_adherence
 from aixeval.scorecard.sources import DIMENSION_FRAME, METRIC_SOURCES
 from aixeval.scorecard.step_efficiency import score_step_efficiency
 from aixeval.scorecard.sub_goal_progress import score_sub_goal_progress
@@ -155,6 +156,7 @@ __all__ = [
     "score_protected_attribute_bias",
     "score_refusal",
     "score_rouge",
+    "score_scope_adherence",
     "score_step_efficiency",
     "score_sub_goal_progress",
     "score_task_success",

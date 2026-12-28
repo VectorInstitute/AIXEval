@@ -47,6 +47,7 @@ def test_tool_call_becomes_a_tool_span_parented_to_the_agent() -> None:
     assert tool_span.kind == "tool"
     assert tool_span.parent_id == "agent"
     assert tool_span.source_type == "cancel_pending_order"
+    assert tool_span.tool == "cancel_pending_order"
     assert tool_span.output == '{"status": "cancelled"}'
 
 

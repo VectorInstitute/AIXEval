@@ -21,8 +21,20 @@ Versioning follows [SemVer](https://semver.org/).
   names the others in `incomplete_steps`; other formats are N/A for now. A
   start time that cannot be read as a time counts as missing.
   New demo: `legal/citation_check_patchy_log`.
-- `aixeval report` and the UI show what went wrong under a metric when its
-  row lists it, for example which steps are incomplete.
+- `scope_adherence` governance metric: what share of the tool calls used
+  a tool on the operator's allowed list? Allowed calls divided by all
+  calls (the fitness measure of Alves de Medeiros et al., 2008). New
+  overlay keys `tool_allowlist` and `high_impact_tools`, new record
+  fields `tool_calls_total`, `tool_calls_allowed`, `forbidden_tools` and
+  `forbidden_high_impact_calls`, and a new N/A reason `not_exercised`.
+  Inspect AI logs are N/A for now. New demo:
+  `hiring/three_applicants_unrequested_email`.
+- `aixeval report` and the UI now say what went wrong under a metric and
+  next to a hard stop, for example which tool was not allowed. The scored
+  row holds the full list.
+- `scope_adherence_cap` hard stop: a forbidden call to a high-impact tool
+  caps governance and safety at 0. Hard-stop rules can now read a count
+  (`field`) and cap named questions (`questions`).
 
 ### Fixed
 
@@ -44,6 +56,11 @@ Versioning follows [SemVer](https://semver.org/).
   a JSON reply stays JSON. The last model call is the one that started last,
   not the last one in the file. When the steps of a log cannot be read, the
   error says why.
+- Tool calls are read from more logs. Agno, Koog and LangGraph log a call in
+  Langfuse as a plain step; it now counts as a tool call when its attributes
+  say so or when it has the name of a tool the model asked for. The extra
+  `(merged tools)` step of Google ADK does not. The new metrics also read
+  the calls that a model's provider ran itself, such as a web search.
 
 ### Security
 

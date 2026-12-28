@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from math import inf
 from pathlib import Path
 from typing import Any
 
@@ -104,7 +105,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "Multi-agent overlay JSON (gold roles, faults, MAS step counts). "
+            "Overlay JSON (gold roles, faults, MAS step counts, allowed tools). "
             "If omitted, uses overlay.json next to the dump when that file exists."
         ),
     )
@@ -514,7 +515,7 @@ def _disabled_hard_stop_rules() -> dict[str, HardStopRule]:
     """Shipped rules with cutoffs that cannot fire, used to print an uncapped card."""
     disabled: dict[str, HardStopRule] = {}
     for name, rule in HARD_STOP_RULES.items():
-        updated: HardStopRule = {**rule, "cutoff": 2.0 if rule["compare"] == "ge" else -1.0}
+        updated: HardStopRule = {**rule, "cutoff": inf if rule["compare"] == "ge" else -inf}
         disabled[name] = updated
     return disabled
 
@@ -574,6 +575,8 @@ def _print_hard_stop_explanation(rows: list[dict[str, Any]], record: dict[str, A
         if evidence:
             bits = [f"{name}={value!r}" for name, value in evidence.items()]
             print(f"    evidence: {', '.join(bits)}")
+        if stop["findings"]:
+            print(f"    {stop['findings']}")
 
 
 def _judge_models(record: dict[str, Any]) -> tuple[str, ...]:

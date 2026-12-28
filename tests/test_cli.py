@@ -79,13 +79,23 @@ def test_score_unknown_metrics_is_a_handled_error(capsys: pytest.CaptureFixture[
     assert "Unknown metric id" in err
 
 
-def test_the_report_says_what_went_wrong(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    trace = FIXTURES / "scenarios" / "legal" / "citation_check_patchy_log" / "trace.json"
+@pytest.mark.parametrize(
+    ("demo", "finding"),
+    [
+        (
+            "legal/citation_check_patchy_log",
+            "Incomplete steps: agent_run (a1): no actor; search_case_folder (t1): no time",
+        ),
+        ("hiring/three_applicants_unrequested_email", "Tools used without permission: email.send"),
+    ],
+)
+def test_the_report_says_what_went_wrong(
+    demo: str, finding: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     bundle = str(tmp_path / "run.json")
-    assert main(["score", str(trace), "--out", bundle]) == 0
+    assert main(["score", str(FIXTURES / "scenarios" / demo / "trace.json"), "--out", bundle]) == 0
     capsys.readouterr()
     assert main(["report", bundle]) == 0
-    finding = "Incomplete steps: agent_run (a1): no actor; search_case_folder (t1): no time"
     assert finding in capsys.readouterr().out
 
 

@@ -117,6 +117,7 @@ def _tool_spans(message_index: int, tool_calls: list[Any], tool_results: dict[st
                 source_type=name,
                 input=_args_text(function.get("arguments")),
                 output=output,
+                tool=name,
             )
         )
     return spans

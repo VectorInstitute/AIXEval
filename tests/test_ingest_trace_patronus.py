@@ -62,6 +62,21 @@ def test_source_type_is_the_openinference_kind_or_the_span_name() -> None:
     assert spans["root"].source_type == "main"
 
 
+def test_tool_name_is_the_attribute_or_else_the_span_name() -> None:
+    payload = _payload()
+    spans = {s.id: s for s in parse_patronus_trace(payload)}
+    assert (spans["tool1"].tool, spans["llm1"].tool) == ("FinderTool", None)
+    tool = payload["spans"][0]["child_spans"][0]["child_spans"][1]
+    tool["span_attributes"]["tool.name"] = "find_flights"
+    assert {s.id: s for s in parse_patronus_trace(payload)}["tool1"].tool == "find_flights"
+
+
+def test_a_model_step_says_that_it_asked_for_a_tool() -> None:
+    asked = {"llm.output_messages.0.message.tool_calls.0.tool_call.function.name": "pay"}
+    step = {"span_id": "m", "span_attributes": {"openinference.span.kind": "LLM", **asked}}
+    assert parse_patronus_trace({"spans": [step]})[0].asked_tools == ("pay",)
+
+
 def test_format_trajectory_skips_spans_with_no_input_or_output() -> None:
     trajectory = format_trajectory(parse_patronus_trace(_payload()))
     assert trajectory is not None

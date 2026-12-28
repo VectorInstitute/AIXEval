@@ -36,4 +36,5 @@ def test_starter_list_is_open_to_more_ids() -> None:
         "cancelled",
         "not_in_scope",
         "no_better_than_chance",
+        "not_exercised",
     )

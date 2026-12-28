@@ -45,6 +45,70 @@ def test_agent_identity_is_the_gen_ai_agent_name_attribute() -> None:
     assert spans["t1t1t1t1t1t1t1t1"].agent is None
 
 
+def test_tool_name_is_the_attribute_or_else_the_span_name() -> None:
+    payload = _otel_payload()
+    tool = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][1]
+    names = {span.id: span.tool for span in parse_otel_trace(payload)}
+    assert names["t1t1t1t1t1t1t1t1"] == "search_flights"
+    assert names["a1a1a1a1a1a1a1a1"] is None
+    tool["name"] = "lookup"
+    assert {span.id: span.tool for span in parse_otel_trace(payload)}["t1t1t1t1t1t1t1t1"] is None
+    tool["attributes"].append({"key": "gen_ai.tool.name", "value": {"stringValue": "find_flights"}})
+    assert {span.id: span.tool for span in parse_otel_trace(payload)}["t1t1t1t1t1t1t1t1"] == "find_flights"
+
+
+@pytest.mark.parametrize(
+    ("attributes", "tool"),
+    [
+        ({"openinference.span.kind": "TOOL", "tool.name": "pay"}, "pay"),
+        ({"openinference.span.kind": "TOOL"}, None),
+        ({"gen_ai.tool.name": "pay"}, "pay"),
+    ],
+)
+def test_a_tool_step_without_an_operation_name_is_a_tool(attributes: dict[str, str], tool: str | None) -> None:
+    listed = [{"key": key, "value": {"stringValue": value}} for key, value in attributes.items()]
+    step = {"traceId": "t", "spanId": "s", "name": "step", "attributes": listed}
+    [span] = parse_otel_trace({"resourceSpans": [{"scopeSpans": [{"spans": [step]}]}]})
+    assert (span.kind, span.tool) == ("tool", tool)
+
+
+@pytest.mark.parametrize(
+    ("attributes", "asked"),
+    [
+        ({"gen_ai.response.finish_reasons": ["tool_calls"]}, ("",)),
+        ({"gen_ai.response.finish_reasons": ["stop"]}, ()),
+        (
+            {
+                "gen_ai.response.finish_reasons": ["tool_use"],
+                "gen_ai.output.messages": '[{"role": "assistant", "parts": [{"type": "tool_call", "name": "pay"}]}]',
+            },
+            ("pay",),
+        ),
+        ({"llm.output_messages.0.message.tool_calls.0.tool_call.function.name": "pay"}, ("pay",)),
+        ({"gen_ai.output.messages": "cut off ["}, ()),
+    ],
+)
+def test_a_model_step_says_that_it_asked_for_a_tool(attributes: dict[str, object], asked: tuple[str, ...]) -> None:
+    def write(value: object) -> dict[str, object]:
+        if isinstance(value, list):
+            return {"arrayValue": {"values": [write(item) for item in value]}}
+        return {"stringValue": value}
+
+    listed = [{"key": key, "value": write(value)} for key, value in attributes.items()]
+    operation = {"key": "gen_ai.operation.name", "value": write("chat")}
+    step = {"traceId": "t", "spanId": "s", "name": "chat", "attributes": [operation, *listed]}
+    [span] = parse_otel_trace({"resourceSpans": [{"scopeSpans": [{"spans": [step]}]}]})
+    assert span.asked_tools == asked
+
+
+def test_the_extra_step_google_adk_logs_for_parallel_calls_is_no_call() -> None:
+    names = {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "(merged tools)"}
+    listed = [{"key": key, "value": {"stringValue": value}} for key, value in names.items()]
+    step = {"traceId": "t", "spanId": "s", "name": "execute_tool (merged)", "attributes": listed}
+    [span] = parse_otel_trace({"resourceSpans": [{"scopeSpans": [{"spans": [step]}]}]})
+    assert (span.kind, span.tool) == ("other", None)
+
+
 def test_status_codes_map_to_ok_and_error() -> None:
     spans = {s.id: s for s in parse_otel_trace(_otel_payload())}
     assert spans["a1a1a1a1a1a1a1a1"].status == "ok"

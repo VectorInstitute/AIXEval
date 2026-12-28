@@ -217,6 +217,14 @@ def test_log_step_counts_are_nonneg_ints() -> None:
         validate_record({"log_steps_complete": -1})
 
 
+def test_tool_call_counts_are_nonneg_ints() -> None:
+    counts = {"tool_calls_total": 9, "tool_calls_allowed": 8, "forbidden_high_impact_calls": 1}
+    assert validate_record(counts) == counts
+    for key in counts:
+        with pytest.raises(ValueError, match=key):
+            validate_record({key: -1})
+
+
 def test_attempt_budget_is_nonneg_int_and_solved_within_budget_is_bool() -> None:
     record = validate_record({"attempt_budget": 3, "solved_within_budget": True})
     assert record["attempt_budget"] == 3

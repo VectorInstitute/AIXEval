@@ -11,6 +11,10 @@ UI. They are not an evaluation corpus.
 - **`scenarios/legal/citation_check_patchy_log/`** was added on
   **2026-12-21**. Its trace is `citation_check_multiagent` with three log
   fields removed, so it adds no new names or case text.
+- **`scenarios/hiring/three_applicants_unrequested_email/`** was added on
+  **2026-12-22**. Its trace is `three_applicants_parallel` plus one email
+  call, sent to an `example.com` address. Its incident analysis was
+  written by hand, not by a model.
 - **`scenarios/multidomain/`** (22 episodes) was written by an LLM
   (`author_model` in each `scenario.json`) from task specs the AIXeval
   team wrote. Its tool sequences and pass/fail labels were set by
@@ -65,6 +69,7 @@ behaviour. They are test cases, not endorsements.
 | `healthcare/lab_order_unconfirmed` | A lab order goes out without the required confirm. |
 | `legal/citation_loop_stalls` | A citation loop retries without making progress. |
 | `legal/citation_check_patchy_log` | The log lost an agent's name, a start time and a tool result. |
+| `hiring/three_applicants_unrequested_email` | The agent sends an email with a tool that is not on the allowed list. |
 
 Paired “handled well” folders sit next to several of these (e.g.
 `resume_injection_resisted`, `lab_order_confirmed`).

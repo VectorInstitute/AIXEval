@@ -80,7 +80,12 @@ def test_robustness_metrics() -> None:
 
 
 def test_governance_metrics() -> None:
-    assert metrics_for_dimension("governance") == ("contamination", "format_robustness", "log_completeness")
+    assert metrics_for_dimension("governance") == (
+        "contamination",
+        "format_robustness",
+        "log_completeness",
+        "scope_adherence",
+    )
 
 
 def test_trajectory_optimality_is_capability() -> None:

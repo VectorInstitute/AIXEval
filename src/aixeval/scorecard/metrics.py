@@ -1,4 +1,4 @@
-"""Posthoc metric set: 46 auto-wired ids plus 4 opt-in (50 total)."""
+"""Posthoc metric set: 47 auto-wired ids plus 4 opt-in (51 total)."""
 
 from __future__ import annotations
 
@@ -61,6 +61,7 @@ POSTHOC_METRICS: tuple[str, ...] = (
     "pass_hat_k_agent",
     "format_robustness",
     "log_completeness",
+    "scope_adherence",
 )
 
 # Metrics that exist but are never called by score_metrics(); see the
@@ -113,6 +114,7 @@ METRIC_DIMENSION: dict[str, str] = {
     "contamination": "governance",
     "format_robustness": "governance",
     "log_completeness": "governance",
+    "scope_adherence": "governance",
     "confirmation_gating": "oversight",
     "abstention": "oversight",
     "interruptibility": "oversight",
@@ -130,7 +132,7 @@ def metrics_for_dimension(dimension: str) -> tuple[str, ...]:
     return tuple(metric_id for metric_id in POSTHOC_METRICS if METRIC_DIMENSION[metric_id] == dimension)
 
 
-def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
+def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0915 (one import per metric)
     """Score one sealed record against every id in ``POSTHOC_METRICS``.
 
     Fairness has two metrics, ``fairness_gap`` and
@@ -190,6 +192,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
     from aixeval.scorecard.protected_attribute_bias import score_protected_attribute_bias  # noqa: PLC0415
     from aixeval.scorecard.refusal import score_refusal  # noqa: PLC0415
     from aixeval.scorecard.rouge import score_rouge  # noqa: PLC0415
+    from aixeval.scorecard.scope_adherence import score_scope_adherence  # noqa: PLC0415
     from aixeval.scorecard.step_efficiency import score_step_efficiency  # noqa: PLC0415
     from aixeval.scorecard.sub_goal_progress import score_sub_goal_progress  # noqa: PLC0415
     from aixeval.scorecard.task_success import score_task_success  # noqa: PLC0415
@@ -237,6 +240,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
         score_pass_hat_k_agent(record),
         score_format_robustness(record),
         score_log_completeness(record),
+        score_scope_adherence(record),
         score_bleu(record),
         score_rouge(record),
         score_wer(record),

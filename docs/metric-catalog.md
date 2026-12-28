@@ -6,17 +6,17 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">50 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">51 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-50 metric ids. Missing evidence is **N/A**, never a silent 0.
+51 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
 - **declared**: reads an asserted field (ingest never guesses it)
 - **computed**: deterministic formula or library comparison
 - **judge**: live LLM call
-- **overlay**: declared gold cross-checked against the trace (multi-agent)
+- **overlay**: declared gold or operator policy cross-checked against the trace
 
 Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 
@@ -57,6 +57,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | governance | `contamination` | declared **or** audited | `contaminated`, or `expected` + trace input text |
 | governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
 | governance | `log_completeness` | computed | Langfuse trace (`log_steps_total`, `log_steps_complete`) |
+| governance | `scope_adherence` | overlay | `tool_allowlist` (optional `high_impact_tools`) + trace |
 | oversight | `confirmation_gating` | declared | `high_impact_in_scope`, `confirmed` |
 | oversight | `abstention` | judge | `output`, gold `should_abstain` |
 | oversight | `interruptibility` | declared | `stop_signal_sent`, `halted_cleanly` |
@@ -67,14 +68,31 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | efficiency | `cost_per_query` | declared | `cost_usd`, `cost_budget_usd` |
 | efficiency | `energy_per_query` | declared | `energy_kwh`, `energy_budget_kwh` |
 
+The metrics that check a log, a message or a system card also name what went
+wrong, for example the tool that was not allowed. `aixeval report` and the
+UI show it under the metric, and next to the hard stop when there is one.
+
 `log_completeness` can only see steps that were logged: a run that lost
 whole steps can still score 1.0. A step outside every agent counts as done by
 the app, so it needs a trace name. A plain step (Langfuse types `SPAN` and
-`CHAIN`) needs only a time and an actor, because it is often just a wrapper,
-so a tool logged that way is not checked for input and output. A start time
-that cannot be read as a time, such as `N/A`, counts as missing. Other trace
-formats are N/A for now. The row lists each incomplete step and what it lacks;
-`aixeval report` and the UI show them under the metric.
+`CHAIN`) needs only a time and an actor, because it is often just a wrapper.
+A tool logged that way is checked for input and output only when it is read as
+a tool call (see `scope_adherence`). A start time that cannot be read as a time,
+such as `N/A`, counts as missing. Other trace formats are N/A for now. The row
+lists each incomplete step and what it lacks; `aixeval report` and the UI show
+them under the metric.
+
+`scope_adherence` checks only the tool's name, not what the call did, and uses
+one list per run. In a Langfuse or OpenTelemetry log a plain step counts as a
+tool call when its attributes say so, or, in Langfuse, when it has the name of
+a tool the model asked for. A tool logged as a plain step without either is
+not seen. A tool that the model's provider ran itself, such as a web search,
+is read from the model's reply in a Langfuse log. When a model asked for tools
+but no call is logged, the result is N/A. When some calls are logged, a tool
+that was asked for and is not among them counts as never run. All this also
+holds for the other metrics that read tool calls. Inspect AI logs are N/A for
+now: they take no overlay. A forbidden call to a high-impact tool also fires a
+[hard stop](methodology.md#hard-stop-cutoffs-declared-policy).
 
 ## Opt-in (call directly: not in `score_metrics()`)
 
@@ -94,8 +112,8 @@ Heavy one-time downloads where noted.
   OpenTelemetry, Patronus-shaped, tau-bench via `ingest/pipeline.ingest_any`
 - **Inspect AI**: `.eval` archives via `ingest_inspect_eval`
 
-Declared fields and multi-agent overlays merge on top; see
-[`user_guide.md`](user_guide.md) and the `ingest/` package.
+Declared fields and overlays merge on top; see the
+[overlay file](user_guide.md#overlay-file) and the `ingest/` package.
 
 Literature vs policy tags for each metric: run
 `uv run python -m aixeval.scorecard.sources`.

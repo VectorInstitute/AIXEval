@@ -31,6 +31,8 @@ CONTENT_KINDS: frozenset[str] = KINDS - {"event", "other"}
 CONTENT_TYPES: frozenset[str] = frozenset({"RETRIEVER", "EMBEDDING", "EVALUATOR"})
 FAULT_EVENT_TYPE = "fault_injected"
 GUARDRAIL_EVENT_TYPE = "guardrail"
+# What Langfuse and OpenInference both call a step that searched documents.
+RETRIEVER_TYPE = "RETRIEVER"
 
 
 def text_or_none(value: object) -> str | None:
@@ -44,8 +46,14 @@ class Span:
 
     ``input`` and ``output`` keep text only. ``has_input`` and ``has_output``
     say whether the log held anything there, text or not. They stay ``None``
-    when the source's parser does not report it. ``name`` is the step's own
-    name as logged, when the parser reports it.
+    when the source's parser does not report it. ``tool`` is the called
+    tool's name, on tool spans whose log and parser give one.
+    ``asked_tools`` are the tools this step shows were called, when it is
+    not that call itself, such as a model's reply that asks for one; "" is
+    one without a name. ``provider_calls`` are the tool calls that the
+    model's provider ran itself, such as a web search: only the reply shows
+    them. ``name`` is the step's own name as logged, when the parser reports
+    it.
     """
 
     id: str
@@ -60,6 +68,9 @@ class Span:
     end: str | None = None
     has_input: bool | None = None
     has_output: bool | None = None
+    tool: str | None = None
+    asked_tools: tuple[str, ...] = ()
+    provider_calls: tuple[Span, ...] = ()
     name: str | None = None
 
     def __post_init__(self) -> None:
@@ -163,6 +174,24 @@ def derive_agents(spans: list[Span]) -> list[dict[str, Any]]:
             if owner is not None:
                 steps[owner] += 1
     return [{"id": name, "steps": steps[name]} for name in names]
+
+
+def all_steps(spans: list[Span]) -> list[Span]:
+    """Return every step, and after a model's step the calls that its provider ran."""
+    return [step for span in spans for step in (span, *span.provider_calls)]
+
+
+def find_unlogged_tools(spans: list[Span]) -> set[str]:
+    """Return the tools that were asked for when the log holds no tool call at all.
+
+    Such a log does not show what the run did, so it is no proof that nothing
+    happened. When some calls are logged the set is empty: a model can ask for
+    a tool that never runs, such as one that only shapes its answer. "" stands
+    for a tool that the log does not name.
+    """
+    if any(span.kind == "tool" for span in spans):
+        return set()
+    return {tool for span in spans for tool in span.asked_tools}
 
 
 def collect_trace_input_texts(spans: list[Span]) -> tuple[str, ...]:

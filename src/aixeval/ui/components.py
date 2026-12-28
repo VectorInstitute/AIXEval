@@ -246,6 +246,8 @@ def _render_hard_stop_facts(explanation: dict[str, Any]) -> None:
             f"- `{stop['hard_stop']}` fired: {stop['rule']} (raw score {raw if raw is not None else 'n/a'}), "
             f"so {stop['effect']}." + (f" Driven by {evidence}." if evidence else "")
         )
+        if stop["findings"]:
+            st.text(stop["findings"])
     capped = explanation["capped_questions"]
     if capped:
         st.dataframe(

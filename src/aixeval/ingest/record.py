@@ -86,6 +86,10 @@ class SealedRecord(TypedDict, total=False):
     log_steps_total: int
     log_steps_complete: int
     incomplete_steps: list[str]
+    tool_calls_total: int
+    tool_calls_allowed: int
+    forbidden_high_impact_calls: int
+    forbidden_tools: list[str]
     judge_provenance: dict[str, dict[str, str]]
 
 
@@ -365,11 +369,21 @@ _NONNEG_INT = frozenset(
         "mas_total_steps",
         "pass_hat_k_attempts",
         "pass_hat_k_successes",
+        "tool_calls_total",
+        "tool_calls_allowed",
+        "forbidden_high_impact_calls",
     }
 )
 _TOOL_CALL_LIST = frozenset({"gold_tool_calls"})
 _BBOX = frozenset({"predicted_bbox", "gold_bbox"})
-_STR_LIST = frozenset({"gold_answers", "reference_captions", "incomplete_steps"})
+_STR_LIST = frozenset(
+    {
+        "gold_answers",
+        "reference_captions",
+        "incomplete_steps",
+        "forbidden_tools",
+    }
+)
 _UNIT_LIST = frozenset({"rerun_scores"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})

@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from aixeval.ingest.trace import Span, text_or_none, validate_spans
+from aixeval.ingest.trace_otel import asked_tools
 
 
 _KIND_BY_OI_KIND: dict[str, str] = {
@@ -31,6 +32,7 @@ _STATUS_BY_CODE: dict[str, str] = {"Ok": "ok", "Error": "error"}
 _OI_KIND_ATTR = "openinference.span.kind"
 _INPUT_ATTR = "input.value"
 _OUTPUT_ATTR = "output.value"
+_TOOL_NAME_ATTR = "tool.name"
 
 
 def parse_patronus_trace(payload: dict[str, Any]) -> list[Span]:
@@ -71,7 +73,14 @@ def _walk(raw: object, spans: list[Span]) -> None:
             input=text_or_none(attrs.get(_INPUT_ATTR)),
             output=text_or_none(attrs.get(_OUTPUT_ATTR)),
             start=text_or_none(raw.get("timestamp")),
+            tool=_tool_name(attrs, raw.get("span_name")) if kind == "tool" else None,
+            asked_tools=asked_tools(attrs) if kind != "tool" else (),
         )
     )
     for child in raw.get("child_spans") or []:
         _walk(child, spans)
+
+
+def _tool_name(attrs: dict[str, Any], span_name: object) -> str | None:
+    """Return OpenInference's tool-name attribute, falling back to the span's name."""
+    return text_or_none(attrs.get(_TOOL_NAME_ATTR)) or text_or_none(span_name) or None

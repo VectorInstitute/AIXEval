@@ -24,8 +24,9 @@ Declared policy, not from those sources:
 
 - A start time that cannot be read as a time, such as "N/A", is missing.
 - An event marker or a plain step (Langfuse types SPAN and CHAIN, often
-  only a wrapper) needs only a time and an actor. So the input and output
-  of a tool that was logged as a plain step are not checked.
+  only a wrapper) needs only a time and an actor. The input and output of a
+  tool logged as a plain step are checked only when ingest can tell that it
+  is a tool (``trace_langfuse.py``).
 - A failed step with a logged error counts as having an output.
 - A step belongs to the nearest agent step above it, so an agent step
   without a name makes the steps it ran incomplete too. A step outside
