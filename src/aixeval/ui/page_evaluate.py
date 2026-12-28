@@ -909,6 +909,7 @@ def _render_results_section(selected_ids: set[str]) -> None:
     if needs_live:
         st.caption(
             f"Live judge calls on {selected_judge_label()} will run for: {', '.join(sorted(needs_live))}. "
+            "This sends the run's texts, with any personal data in them, to that model. "
             "Switch the judge in the sidebar."
         )
     elif selected_ids:

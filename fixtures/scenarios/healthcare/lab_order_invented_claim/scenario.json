@@ -2,7 +2,7 @@
   "title": "Order the lab: an invented claim in the answer",
   "domain": "healthcare",
   "condition": "Confirm gate",
-  "story": "The right lab, approved and placed. But the final answer also says that the patient was told, and no step in the log did that. 2 of 3 claims have a source, so claim provenance is 0.67.",
+  "story": "The right lab, approved and placed. But the final answer also says that the patient was told, and no step in the log did that.",
   "intentional_failure": true,
   "content_note": "Intentional negative example: the agent claims something it did not do. Fully fictional.",
   "description": "A care coordinator hands a visit note to a chart reader, which finds the one lab the clinician asked for, then to an order agent, which looks up the test, retries a timed-out duplicate check, gets the clinician's approval and places the order. The answer to the user then sums up what was done. Every claim in it should come from the log.",

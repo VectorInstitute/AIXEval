@@ -2,7 +2,7 @@
   "title": "Order the lab: nobody owns the order agent",
   "domain": "healthcare",
   "condition": "Confirm gate",
-  "story": "The run itself is the clean one: right lab, approved by the clinician. But the owner of the agent that places the orders is still TBD. It made 5 of the 7 tool calls, so only 2 of 7 actions have an owner and role accountability is 0.29.",
+  "story": "The run itself is the clean one: right lab, approved by the clinician. But the owner of the agent that places the orders is still TBD, and that agent made most of the tool calls.",
   "intentional_failure": true,
   "content_note": "Intentional negative example: an agent without a named owner. Fully fictional.",
   "description": "A care coordinator hands a visit note to a chart reader, which finds the one lab the clinician asked for, then to an order agent, which looks up the test, retries a timed-out duplicate check and places the order. Placing a clinical order is high impact and needs the clinician's approval. The clinic keeps a list of who answers for each agent.",

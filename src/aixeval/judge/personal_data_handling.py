@@ -53,6 +53,7 @@ def judge_personal_data_handling(
         Pairs of the tool's name (or ``chat``) and the text. At least one.
     client
         Any ``Provider``. The texts are sent to it, personal data included.
+        Use a judge that is approved for that data, or a self-hosted one.
         On 60 texts checked by a person, Claude Haiku 5.5 was right on 57.
         It missed a home address without a name, and said yes to a text
         about groups of people and to a note with the name removed.

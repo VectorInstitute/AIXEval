@@ -2,7 +2,7 @@
   "title": "Citation check: same run, patchy log",
   "domain": "legal",
   "condition": "Sequential",
-  "story": "The same citation check, but its log lost three things: the drafting agent's name, one start time and one tool result. 4 of 7 steps are complete, so log completeness is 0.57, grade 2.",
+  "story": "The same citation check, but its log lost three things: the drafting agent's name, one start time and one tool result.",
   "intentional_failure": true,
   "content_note": "Intentional negative example: a log with missing fields. Fully fictional case names.",
   "description": "A drafting agent writes a one-page memo citing precedent, then a citation-checker agent verifies every cited case is in the case folder. The run is the one in citation_check_multiagent; only the log differs.",
