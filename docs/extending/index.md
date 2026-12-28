@@ -9,7 +9,7 @@ hide:
   <p class="aix-page-hero__lead">Add metrics upstream or run private scorers alongside the card.</p>
 </div>
 
-The core package ships **53 named metrics** and an eight-question card.
+The core package ships **54 named metrics** and an eight-question card.
 You can extend it in two ways:
 
 ## Contribute a first-party metric

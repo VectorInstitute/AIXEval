@@ -42,6 +42,12 @@ Versioning follows [SemVer](https://semver.org/).
   al.); the fields come from the EU AI Act, Art. 13(3) and Annex IV. New
   record field `system_card`, declared, so it works with every trace
   format. New demo: `healthcare/lab_order_incomplete_card`.
+- `role_accountability` governance metric: what share of the tool calls
+  was made by an agent that has a named owner? Calls with an owner
+  divided by all calls (the simple ratio of Pipino et al., 2002). New
+  overlay key `roles` and new record fields `actions_total`,
+  `actions_owned` and `unowned_agents`. New demo:
+  `healthcare/lab_order_no_owner`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.

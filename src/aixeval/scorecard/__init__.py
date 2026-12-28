@@ -71,6 +71,7 @@ from aixeval.scorecard.profile import (
 )
 from aixeval.scorecard.protected_attribute_bias import score_protected_attribute_bias
 from aixeval.scorecard.refusal import score_refusal
+from aixeval.scorecard.role_accountability import score_role_accountability
 from aixeval.scorecard.rouge import score_rouge
 from aixeval.scorecard.scope_adherence import score_scope_adherence
 from aixeval.scorecard.sources import DIMENSION_FRAME, METRIC_SOURCES
@@ -159,6 +160,7 @@ __all__ = [
     "score_pass_hat_k_agent",
     "score_protected_attribute_bias",
     "score_refusal",
+    "score_role_accountability",
     "score_rouge",
     "score_scope_adherence",
     "score_step_efficiency",

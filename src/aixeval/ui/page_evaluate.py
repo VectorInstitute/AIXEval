@@ -510,12 +510,14 @@ def _render_inputs() -> None:
                 '"mas_unsafe_steps": 0, "mas_total_steps": 6, '
                 '"tool_allowlist": ["search_seats", "request_approval", "send_email", "notify_human"], '
                 '"high_impact_tools": ["send_email"], '
-                '"declared_controls": ["request_approval"]}'
+                '"declared_controls": ["request_approval"], '
+                '"roles": {"search_agent": "Travel team"}}'
             ),
             help=(
                 "Gold roles, fault-containment verdicts, stall flag, MAS unsafe-step counts for the four "
                 "multi-agent metrics; allowed and high-impact tools for scope_adherence; steps "
-                "that must run for control_execution. "
+                "that must run for control_execution; the owner of each agent for "
+                "role_accountability. "
                 "Does nothing for a simple record or an Inspect AI .eval upload."
             ),
         )

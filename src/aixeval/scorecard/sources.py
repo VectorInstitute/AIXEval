@@ -531,6 +531,23 @@ METRIC_SOURCES: dict[str, MetricSource] = {
         "checked. A card describes the system, so all its runs score the same. Placed under transparency. "
         "Evidence about one card, not proof of compliance.",
     },
+    "role_accountability": {
+        "kind": "policy",
+        "citation": "Formula: Pipino, Lee and Wang, Data Quality Assessment, Communications of the ACM 45(4), "
+        "2002, 211-218 (doi:10.1145/505248.506010): simple ratio = desired outcomes / total outcomes, used "
+        "there for completeness, such as missing values in a column (definition checked in the paper). Need "
+        "for an owner: NIST SP 800-53 Rev. 5, CM-8(4), accountability information; Chan et al., Visibility "
+        "into AI Agents, FAccT 2024 (information about an agent clarifies whom to hold accountable).",
+        "note": "Tagged policy because using this data-quality ratio on the owners of an agent's actions, what "
+        "counts as an action, and the cutoffs are ours. Overlay: the operator declares roles, a mapping of "
+        "agent name to owner; ingest gives each tool call to the nearest agent step above it; raw_score = "
+        "actions_owned / actions_total, higher-is-better, shared apply_grade() cutoffs. Every attempt counts; "
+        "a placeholder such as TBD is no owner; a single-agent run is scored too; no roles, or a tool call "
+        "whose agent the log does not name, is N/A; no tool call is N/A not_exercised. An agent that never "
+        "calls a tool is not counted, so a missing owner there goes unnoticed. Whether the owner is real or a "
+        "person is not checked. Placed under governance: EU AI Act (Regulation (EU) 2024/1689), Art. 26(2), "
+        "oversight assigned to natural persons. Evidence about one run, not proof of compliance.",
+    },
 }
 
 DIMENSION_FRAME: MetricSource = {

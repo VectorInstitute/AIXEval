@@ -10,6 +10,7 @@ N/A instead of scoring a guess.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -18,9 +19,15 @@ from aixeval.ingest.trace import (
     all_steps,
     derive_delegations,
     derive_faults,
+    derive_tool_actors,
     find_unlogged_tools,
     is_guardrail,
 )
+from aixeval.placeholders import is_filled
+
+
+# Koog and Microsoft Agent Framework can log an agent under a random id.
+_RANDOM_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 
 
 def validate_overlay(overlay: dict[str, Any]) -> None:
@@ -34,6 +41,7 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         "tool_allowlist",
         "high_impact_tools",
         "declared_controls",
+        "roles",
     }
     unknown = sorted(set(overlay) - allowed)
     if unknown:
@@ -66,6 +74,15 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         ):
             msg = f"{key} must be a list of {what}"
             raise ValueError(msg)
+
+    roles = overlay.get("roles")
+    if roles is not None and not (
+        isinstance(roles, dict)
+        and all(isinstance(agent, str) and agent for agent in roles)
+        and all(owner is None or isinstance(owner, str) for owner in roles.values())
+    ):
+        msg = "roles must map agent names to the name of their owner"
+        raise ValueError(msg)
 
 
 def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str, Any]:
@@ -103,6 +120,8 @@ def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str
         fields.update(_scope_fields(spans, overlay["tool_allowlist"], overlay.get("high_impact_tools")))
     if overlay.get("declared_controls") is not None:
         fields.update(_control_fields(spans, overlay["declared_controls"]))
+    if overlay.get("roles") is not None:
+        fields.update(_role_fields(spans, overlay["roles"]))
     return fields
 
 
@@ -157,6 +176,28 @@ def _control_fields(spans: list[Span], controls: list[str]) -> dict[str, Any]:
 def _is_unnamed(span: Span) -> bool:
     """Say whether a step that could be a control (no agent, no reply) has no name."""
     return span.kind in ("tool", "event", "other") and not (span.tool or span.name)
+
+
+def _role_fields(spans: list[Span], roles: dict[str, str | None]) -> dict[str, Any]:
+    """Count the tool calls, and those made by an agent that has an owner.
+
+    Every attempt counts, even one that was blocked or failed. The result
+    is empty when the log does not say which agent made a call, or when a
+    model asked for a tool but the log holds no call at all. A random id is no
+    name, unless the operator lists it.
+    """
+    actors = derive_tool_actors(spans)
+    if any(actor is None or (actor not in roles and _RANDOM_ID.search(actor)) for actor in actors):
+        return {}
+    if find_unlogged_tools(spans):
+        return {}
+    owned = {agent for agent, owner in roles.items() if is_filled(owner)}
+    unowned = [actor for actor in actors if actor not in owned]
+    return {
+        "actions_total": len(actors),
+        "actions_owned": len(actors) - len(unowned),
+        **_named("unowned_agents", unowned),
+    }
 
 
 def _list(overlay: dict[str, Any], key: str) -> list[dict[str, Any]]:

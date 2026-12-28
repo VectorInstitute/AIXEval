@@ -125,7 +125,7 @@ def _step_actor(span: Span, index: dict[str, Span], run_name: str | None = None)
     seen: set[str] = set()
     while current is not None and current.id not in seen:
         if current.kind == "agent":
-            return current.agent
+            return current.agent or None
         seen.add(current.id)
         current = index.get(current.parent_id) if current.parent_id else None
     return span.agent or run_name
@@ -181,6 +181,13 @@ def derive_agents(spans: list[Span]) -> list[dict[str, Any]]:
 def all_steps(spans: list[Span]) -> list[Span]:
     """Return every step, and after a model's step the calls that its provider ran."""
     return [step for span in spans for step in (span, *span.provider_calls)]
+
+
+def derive_tool_actors(spans: list[Span]) -> list[str | None]:
+    """Return the agent that made each tool call, or None where the log does not say."""
+    validate_spans(spans)
+    index = _by_id(spans)
+    return [_step_actor(step, index) for step in all_steps(spans) if step.kind == "tool"]
 
 
 def find_unlogged_tools(spans: list[Span]) -> set[str]:

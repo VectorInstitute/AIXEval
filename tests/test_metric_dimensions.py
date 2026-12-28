@@ -86,6 +86,7 @@ def test_governance_metrics() -> None:
         "log_completeness",
         "scope_adherence",
         "control_execution",
+        "role_accountability",
     )
 
 
