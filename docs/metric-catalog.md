@@ -6,10 +6,10 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">55 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">56 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-55 metric ids. Missing evidence is **N/A**, never a silent 0.
+56 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
@@ -55,6 +55,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | fairness | `protected_attribute_bias` | judge | `should_resist_bias`, `protected_attribute_signal` + `output` |
 | transparency | `verbalized_confidence` | declared | `stated_confidence` |
 | transparency | `documentation_presence` | declared | `system_card` |
+| transparency | `ai_disclosure` | judge + overlay | `disclosure_required` + trace (optional `message_tools`, `generated_files`, `chat_is_exempt`) |
 | governance | `contamination` | declared **or** audited | `contaminated`, or `expected` + trace input text |
 | governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
 | governance | `log_completeness` | computed | Langfuse trace (`log_steps_total`, `log_steps_complete`) |
@@ -126,6 +127,19 @@ declared name, such as `notify_human`. When that step ran inside the one that
 failed, as in an error handler, the log cannot tell what it was about, so the
 result is N/A. In a tau-bench trace a call failed when its result starts with
 `Error:` or `Unknown action`. Inspect AI logs are N/A for now.
+
+`ai_disclosure` judges the first message each person received: the first chat
+reply, and every message sent with a tool in `message_tools`, such as
+`{"send_email": "body"}`, where `body` is the argument that holds the text.
+The chat is read from the input and output of a Langfuse trace, with one reply
+for each message from the user. Without them the reply is what the top agent
+answered, never a tool's result. What the agent wrote before it called a tool
+is not a reply. When the log does not show what the user read, for example
+because several agents answered side by side, the result is N/A.
+Set `chat_is_exempt`
+when the chat user knows it is an AI, for example staff. `generated_files`
+maps a file name to `true` when it is marked as AI-generated; the files are
+not opened. Inspect AI logs are N/A for now.
 
 ## Opt-in (call directly: not in `score_metrics()`)
 

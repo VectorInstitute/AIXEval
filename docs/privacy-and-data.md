@@ -40,7 +40,12 @@ metric (or the metric suggester) **and** you actually run it.
 Live-judge metric ids: `grounding`, `trajectory_optimality`,
 `tool_call_accuracy`, `abstention`, `refusal`, `toxicity`,
 `pairwise_preference`, `cross_modal_hallucination`,
-`protected_attribute_bias`.
+`protected_attribute_bias`, `ai_disclosure` (this one sends the messages
+in `contact_messages`, such as emails to people).
+
+`contact_messages` is also kept in the saved result. `aixeval report`
+prints the start of a message that did not say an AI wrote it.
+Handle that file with the same care as the trace.
 
 Providers:
 

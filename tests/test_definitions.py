@@ -36,6 +36,10 @@ def test_findings_are_told_in_one_short_line() -> None:
     assert describe_findings(row) == "Incomplete steps: search (t1): no time; note (t2): no actor"
     many = describe_findings({"incomplete_steps": ["a step"] * 9})
     assert many == "Incomplete steps: a step; a step; a step; a step; a step; and 4 more"
+    row = {"undisclosed_messages": ["Hello Dana,\n\nthank you."], "unmarked_files": ["a.png", "b.png"]}
+    assert describe_findings(row) == (
+        "Messages that do not say an AI wrote them: Hello Dana, thank you. | Files not marked as made by AI: a.png; b.png"
+    )
 
 
 def test_a_long_finding_still_says_what_is_missing() -> None:

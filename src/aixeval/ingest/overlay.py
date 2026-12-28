@@ -27,6 +27,7 @@ from aixeval.ingest.trace import (
     is_named,
     may_be_told_inside,
     step_label,
+    tool_argument,
 )
 from aixeval.placeholders import is_filled
 
@@ -48,6 +49,10 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         "declared_controls",
         "roles",
         "escalation_policy",
+        "disclosure_required",
+        "chat_is_exempt",
+        "message_tools",
+        "generated_files",
     }
     unknown = sorted(set(overlay) - allowed)
     if unknown:
@@ -100,12 +105,35 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         msg = "escalation_policy must be an object with on_failure, the name of the step that tells a human"
         raise ValueError(msg)
 
+    _validate_disclosure_and_data(overlay)
 
-def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str, Any]:
+
+def _validate_disclosure_and_data(overlay: dict[str, Any]) -> None:
+    """Check the keys that map names and the two yes-or-no keys."""
+    for key in ("disclosure_required", "chat_is_exempt"):
+        if overlay.get(key) is not None and not isinstance(overlay[key], bool):
+            msg = f"{key} must be a bool"
+            raise ValueError(msg)
+    for key, kind, what in (
+        ("message_tools", str, "tool names to the argument that holds the message text"),
+        ("generated_files", bool, "file names to true (marked as AI-generated) or false"),
+    ):
+        value = overlay.get(key)
+        if value is not None and not (
+            isinstance(value, dict)
+            and all(isinstance(name, str) and name for name in value)
+            and all(isinstance(item, kind) and item != "" for item in value.values())
+        ):
+            msg = f"{key} must map {what}"
+            raise ValueError(msg)
+
+
+def build_overlay_fields(spans: list[Span], overlay: dict[str, Any], *, replies: Sequence[str] = ()) -> dict[str, Any]:
     """Return flat record fields from the trace and overlay.
 
-    Incomplete evidence is omitted, so the metric reports N/A. A list of what
-    went wrong, such as ``forbidden_tools``, is there only when something did.
+    ``replies`` are the texts the user of the chat read, in order. Incomplete
+    evidence is omitted, so the metric reports N/A. A list of what went wrong,
+    such as ``forbidden_tools``, is there only when something did.
     """
     validate_overlay(overlay)
     fields: dict[str, Any] = {}
@@ -140,6 +168,8 @@ def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str
         fields.update(_role_fields(spans, overlay["roles"]))
     if overlay.get("escalation_policy") is not None:
         fields.update(_escalation_fields(spans, overlay["escalation_policy"]["on_failure"]))
+    if overlay.get("disclosure_required") is not None:
+        fields.update(_disclosure_fields(spans, overlay, replies))
     return fields
 
 
@@ -244,6 +274,32 @@ def _escalation_fields(spans: list[Span], on_failure: str) -> dict[str, Any]:
         "failures_escalated": len(failures) - len(unreported),
         **_named("unreported_failures", [step_label(span) for span in unreported]),
     }
+
+
+def _disclosure_fields(spans: list[Span], overlay: dict[str, Any], replies: Sequence[str]) -> dict[str, Any]:
+    """Collect the first message to each person, and count the declared files.
+
+    ``contact_messages`` is left out when the log does not give the text of
+    one of them, or hides a tool call that may have sent one. A message that
+    failed to send reached nobody and is skipped. Nothing is collected when
+    disclosure is not required: a judge has nothing to read then.
+    """
+    fields: dict[str, Any] = {"disclosure_required": overlay["disclosure_required"]}
+    if not overlay["disclosure_required"]:
+        return fields
+    files = overlay.get("generated_files")
+    if files is not None:
+        fields.update(files_total=len(files), files_marked=sum(files.values()))
+        fields.update(_named("unmarked_files", [name for name, is_marked in files.items() if not is_marked]))
+    tools = overlay.get("message_tools") or {}
+    calls = [step for step in all_steps(spans) if step.kind == "tool" and step.status != "error"]
+    messages: list[str | None] = [] if overlay.get("chat_is_exempt") else [replies[0] if replies else None]
+    messages += [tool_argument(call, tools[call.tool]) for call in calls if call.tool in tools]
+    texts = [text for text in messages if text and text.strip()]
+    is_hidden = any(call.tool is None for call in calls) or {"", *tools} & find_unlogged_tools(spans)
+    if len(texts) == len(messages) and not (tools and is_hidden):
+        fields["contact_messages"] = texts
+    return fields
 
 
 def _list(overlay: dict[str, Any], key: str) -> list[dict[str, Any]]:

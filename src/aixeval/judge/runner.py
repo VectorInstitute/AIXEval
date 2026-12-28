@@ -60,6 +60,8 @@ from aixeval.ingest.load import load_json_object
 from aixeval.ingest.record import validate_record
 from aixeval.judge.abstention import PROMPT_VERSION as ABSTENTION_PROMPT_VERSION
 from aixeval.judge.abstention import judge_abstention
+from aixeval.judge.ai_disclosure import PROMPT_VERSION as AI_DISCLOSURE_PROMPT_VERSION
+from aixeval.judge.ai_disclosure import judge_ai_disclosure
 from aixeval.judge.config import build_client_from_env
 from aixeval.judge.cross_modal_hallucination import PROMPT_VERSION as CROSS_MODAL_HALLUCINATION_PROMPT_VERSION
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
@@ -408,6 +410,51 @@ def run_abstention_judge(
         prompt_version=ABSTENTION_PROMPT_VERSION,
     )
     attachment = _attachment("scored", client, ABSTENTION_PROMPT_VERSION, timestamp, raw_reply=wrapped.last_reply)
+    return new_record, attachment
+
+
+def run_ai_disclosure_judge(
+    record: dict[str, Any],
+    client: Provider,
+    *,
+    max_tokens: int = DEFAULT_JUDGE_MAX_TOKENS,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Judge each of one record's ``contact_messages``: no dump needed.
+
+    Same contract as ``run_abstention_judge``. ``raw_reply`` holds every
+    reply, in message order, so it shows which person was not told.
+    """
+    timestamp = datetime.now(UTC).isoformat()
+    messages = record.get("contact_messages")
+    if not isinstance(messages, list) or not messages:
+        return dict(record), _attachment(
+            "failed", client, AI_DISCLOSURE_PROMPT_VERSION, timestamp, reason="record has no contact_messages to judge"
+        )
+
+    wrapped = _ListCapturingProvider(client)
+    try:
+        verdicts = judge_ai_disclosure(messages, wrapped, max_tokens=max_tokens)
+    except Exception as exc:  # noqa: BLE001 (bridges four SDKs' distinct exception types into one outcome)
+        return dict(record), _attachment(
+            "failed",
+            client,
+            AI_DISCLOSURE_PROMPT_VERSION,
+            timestamp,
+            reason=f"judge call failed: {exc}",
+            raw_reply="\n---\n".join(wrapped.replies) or None,
+        )
+
+    new_record = _record_with_verdict(
+        record,
+        field="ai_disclosure_judge",
+        score=verdicts,
+        metric_id="ai_disclosure",
+        client=client,
+        prompt_version=AI_DISCLOSURE_PROMPT_VERSION,
+    )
+    attachment = _attachment(
+        "scored", client, AI_DISCLOSURE_PROMPT_VERSION, timestamp, raw_reply="\n---\n".join(wrapped.replies)
+    )
     return new_record, attachment
 
 
@@ -920,6 +967,8 @@ def collect_rerun_scores(
         if attachment.get("status") != "scored":
             continue
         value = new_record.get(field)
+        if isinstance(value, list) and value:
+            value = sum(value) / len(value)  # one yes or no per message: take the share of yes
         if isinstance(value, int | float) and not isinstance(value, bool):
             scores.append(float(value))
     return scores
@@ -1171,7 +1220,7 @@ def _record_with_verdict(
     record: dict[str, Any],
     *,
     field: str,
-    score: float,
+    score: float | list[bool],
     metric_id: str,
     client: Provider,
     prompt_version: str,

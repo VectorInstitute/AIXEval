@@ -16,7 +16,7 @@ from typing import Any
 
 from aixeval.ingest.audit import audit_expected_in_inputs
 from aixeval.ingest.dumps import simple_record_fields
-from aixeval.ingest.langfuse import given_texts, langfuse_record_fields, lift_trace_fields
+from aixeval.ingest.langfuse import given_texts, langfuse_record_fields, lift_trace_fields, replies_langfuse
 from aixeval.ingest.overlay import build_overlay_fields
 from aixeval.ingest.record import validate_record
 from aixeval.ingest.trace import (
@@ -24,10 +24,12 @@ from aixeval.ingest.trace import (
     collect_trace_input_texts,
     derive_log_counts,
     detect_and_parse,
+    find_answer_step,
     format_trajectory,
     text_or_none,
 )
 from aixeval.ingest.trace_inspect import parse_inspect_sample, read_inspect_eval
+from aixeval.ingest.trace_taubench import replies_taubench
 
 
 @dataclass
@@ -119,7 +121,7 @@ def ingest_any(
         spans = detect_and_parse(payload)
     except ValueError as trace_error:
         if overlay is not None:
-            msg = "overlay requires a multi-agent trace; this payload parsed as a simple (non-trace) dump"
+            msg = f"overlay requires a multi-agent trace, and this payload could not be read as one: {trace_error}"
             raise ValueError(msg) from None
         base = simple_record_fields(payload)
         try:
@@ -136,7 +138,10 @@ def ingest_any(
         if isinstance(payload.get("observations"), list)
         else _trace_fallback_fields(spans)
     )
-    overlay_fields = build_overlay_fields(spans, overlay) if overlay is not None else {}
+    replies = _replies(payload, spans)
+    if declared_output := text_or_none((declared_fields or {}).get("output")):
+        replies = [*replies[:-1], declared_output]
+    overlay_fields = build_overlay_fields(spans, overlay, replies=replies) if overlay is not None else {}
     log_counts = derive_log_counts(spans, default_actor=text_or_none(payload.get("name")))
     merged = {**base, **log_counts, **overlay_fields, **(declared_fields or {})}
     contamination_evidence = None
@@ -152,6 +157,20 @@ def ingest_any(
         source_kind="trace",
         contamination_evidence=contamination_evidence,
     )
+
+
+def _replies(payload: dict[str, Any], spans: list[Span]) -> list[str]:
+    """Return every text the user read, or nothing when the log does not tell.
+
+    This is not always the record's ``output``, which may be the last text of
+    any step: a tool's result, or what one agent wrote to another.
+    """
+    if isinstance(payload.get("observations"), list):
+        return replies_langfuse(payload, spans)
+    if isinstance(payload.get("traj"), list):
+        return replies_taubench(payload)
+    step = find_answer_step(spans, {span.id: span.output for span in spans})
+    return [step.output] if step is not None and step.output else []
 
 
 def ingest_inspect_eval(data: bytes, *, declared_fields: dict[str, Any] | None = None) -> list[IngestResult]:

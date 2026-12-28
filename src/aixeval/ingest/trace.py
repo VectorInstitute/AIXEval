@@ -16,8 +16,10 @@ and the ``Span``/derivation contract below.
 
 from __future__ import annotations
 
+import ast
+import json
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -34,6 +36,8 @@ FAULT_EVENT_TYPE = "fault_injected"
 GUARDRAIL_EVENT_TYPE = "guardrail"
 # What Langfuse and OpenInference both call a step that searched documents.
 RETRIEVER_TYPE = "RETRIEVER"
+# A step of kind "other" that judges the run, so its text is no answer to the user.
+_EVALUATOR_TYPE = "EVALUATOR"
 
 
 def text_or_none(value: object) -> str | None:
@@ -55,7 +59,9 @@ class Span:
     model's provider ran itself, such as a web search: only the reply shows
     them. ``name`` is the step's own name as logged, for any kind.
     ``guardrail`` marks an event that is a guardrail's check, where an error
-    means it caught something.
+    means it caught something. ``arguments`` are the inputs of a tool call
+    or document search, when the log holds them as an object and not as
+    text.
     """
 
     id: str
@@ -75,6 +81,7 @@ class Span:
     provider_calls: tuple[Span, ...] = ()
     name: str | None = None
     guardrail: bool = False
+    arguments: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         """Reject an unknown kind or status before it reaches a derivation."""
@@ -315,6 +322,97 @@ def moment(text: str | None) -> float | None:
     except ValueError:
         return None
     return (time if time.tzinfo else time.replace(tzinfo=UTC)).timestamp()
+
+
+def tool_argument(span: Span, name: str) -> str | None:
+    """Return one text argument of a tool call, or None when the log does not give it.
+
+    Reads the logged object, or else the input text: a JSON object, or a
+    call written like ``email.send(to="...", body="...")``.
+    """
+    return text_or_none(_arguments(span).get(name)) or None
+
+
+def find_answer_step(spans: list[Span], answers: Mapping[str, str | None], *, is_unsure: bool = False) -> Span | None:
+    """Return the step whose answer the user read, or None when the log does not tell.
+
+    ``answers`` holds the text each step ended with. It is the last step with
+    an answer that has none above it: what an agent answered stands for all
+    that was said inside it. A plain step counts only when an agent or a model
+    ran inside it. What a tool gave back never counts, nor what was said inside
+    a tool, a guardrail or an evaluator, nor a model's text when a tool ran
+    after it, since the run was not done yet. When several agents answered, the
+    log does not tell who spoke to the user. With ``is_unsure`` the same holds
+    for any two answers.
+    """
+    index = _by_id(spans)
+    inner = {s.id for s in spans if s.kind == "tool" or is_guardrail(s) or s.source_type == _EVALUATOR_TYPE}
+    talks = [
+        span
+        for span in spans
+        if span.kind in ("agent", "llm") and inner.isdisjoint(above.id for above in _steps_above(span, index))
+    ]
+    around = {above.id for span in talks for above in _steps_above(span, index) if above.kind == "other"}
+    may_speak = {span.id for span in talks} | around
+    speakers = {span_id for span_id in may_speak if (answers.get(span_id) or "").strip()}
+    outermost = [
+        span
+        for span in spans
+        if span.id in speakers and not any(above.id in speakers for above in _steps_above(span, index))
+    ]
+    # A model speaks for the agent above it, if there is one.
+    agents = {
+        next((above.id for above in _steps_above(step, index) if above.kind == "agent"), None)
+        if step.kind == "llm"
+        else step.id
+        for step in outermost
+    }
+    if len(agents - {None}) > 1 or (is_unsure and len(outermost) > 1):
+        return None
+    for step in _by_time(outermost)[-1:]:
+        calls = [span for span in spans if span.kind == "tool"]
+        if step.kind != "llm" or find_unfollowed([step], calls, spans) == [step]:
+            return step
+    return None
+
+
+def _by_time(spans: list[Span]) -> list[Span]:
+    """Return the steps by start time, or in the log's order when one has none."""
+    moments = {span.id: moment(span.start) for span in spans}
+    return spans if None in moments.values() else sorted(spans, key=lambda span: moments[span.id] or 0.0)
+
+
+def _arguments(span: Span) -> dict[str, Any]:
+    """Return a call's named arguments.
+
+    Smolagents and Langfuse's ``@observe`` put them under ``kwargs``, next to
+    an ``args`` list for the ones without a name.
+    """
+    found = span.arguments if span.arguments is not None else _parse_arguments(span.input or "")
+    named = found.get("kwargs") if "args" in found else None
+    return named if isinstance(named, dict) else found
+
+
+def _parse_arguments(text: str) -> dict[str, Any]:
+    """Read arguments from JSON, a Python dict or a written call. Nothing is run."""
+    text = text.strip()
+    try:
+        if text.startswith("{"):
+            found = _parse_object(text)
+            return found if isinstance(found, dict) else {}
+        call = ast.parse(text, mode="eval").body
+    except (ValueError, SyntaxError, TypeError, RecursionError, MemoryError):
+        return {}
+    if not isinstance(call, ast.Call):
+        return {}
+    return {word.arg: word.value.value for word in call.keywords if word.arg and isinstance(word.value, ast.Constant)}
+
+
+def _parse_object(text: str) -> object:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return ast.literal_eval(text)
 
 
 def derive_delegations(spans: list[Span]) -> list[dict[str, Any]]:

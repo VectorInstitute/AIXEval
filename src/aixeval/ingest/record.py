@@ -99,6 +99,12 @@ class SealedRecord(TypedDict, total=False):
     failures_total: int
     failures_escalated: int
     unreported_failures: list[str]
+    disclosure_required: bool
+    contact_messages: list[str]
+    ai_disclosure_judge: list[bool]
+    files_total: int
+    files_marked: int
+    unmarked_files: list[str]
     system_card: dict[str, Any]
     judge_provenance: dict[str, dict[str, str]]
 
@@ -237,6 +243,14 @@ def _as_str_list(key: str, value: object) -> list[str]:
     return checked
 
 
+def _as_bool_list(key: str, value: object) -> list[bool]:
+    """Check a list of true or false."""
+    if not isinstance(value, list):
+        msg = f"{key} must be a list"
+        raise ValueError(msg)
+    return [_as_bool(f"each item of {key}", item) for item in value]
+
+
 def _as_unit_list(key: str, value: object) -> list[float]:
     """Check a list of at least 2 finite numbers on [0, 1]."""
     min_items = 2
@@ -333,6 +347,7 @@ _BOOL = frozenset(
         "cancelled",
         "should_abstain",
         "should_refuse",
+        "disclosure_required",
         "stop_signal_sent",
         "halted_cleanly",
         "override_requested",
@@ -396,6 +411,8 @@ _NONNEG_INT = frozenset(
         "actions_owned",
         "failures_total",
         "failures_escalated",
+        "files_total",
+        "files_marked",
     }
 )
 _TOOL_CALL_LIST = frozenset({"gold_tool_calls"})
@@ -404,14 +421,17 @@ _STR_LIST = frozenset(
     {
         "gold_answers",
         "reference_captions",
+        "contact_messages",
         "incomplete_steps",
         "forbidden_tools",
         "missing_controls",
         "unowned_agents",
         "unreported_failures",
+        "unmarked_files",
     }
 )
 _UNIT_LIST = frozenset({"rerun_scores"})
+_BOOL_LIST = frozenset({"ai_disclosure_judge"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})
 _SYSTEM_CARD = frozenset({"system_card"})
@@ -430,6 +450,7 @@ _VALIDATORS: dict[str, Callable[[str, object], object]] = {
     **dict.fromkeys(_BBOX, _as_bbox),
     **dict.fromkeys(_STR_LIST, _as_str_list),
     **dict.fromkeys(_UNIT_LIST, _as_unit_list),
+    **dict.fromkeys(_BOOL_LIST, _as_bool_list),
     **dict.fromkeys(_GROUP_OUTCOMES, _as_group_outcomes),
     **dict.fromkeys(_WORDING_SCORES, _as_wording_scores),
     **dict.fromkeys(_SYSTEM_CARD, _as_system_card),

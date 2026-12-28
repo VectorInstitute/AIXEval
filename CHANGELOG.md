@@ -54,6 +54,15 @@ Versioning follows [SemVer](https://semver.org/).
   2016). New overlay key `escalation_policy` and new record fields
   `failures_total`, `failures_escalated` and `unreported_failures`. New
   demo: `healthcare/lab_order_silent_failure`.
+- `ai_disclosure` transparency metric: were people told, at first
+  contact, that they deal with an AI, and were generated files marked?
+  The lower of the two shares; the first is the disclosure rate of
+  RealityTest (Gausen et al., NeurIPS 2026), found by a new judge. New
+  overlay keys `disclosure_required`, `chat_is_exempt`, `message_tools`
+  and `generated_files`. New record fields `disclosure_required`,
+  `contact_messages`, `ai_disclosure_judge` (one yes or no per message),
+  `files_total`, `files_marked` and `unmarked_files`. New demo:
+  `hiring/rejection_email_undisclosed`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.

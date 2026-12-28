@@ -80,10 +80,10 @@ def test_each_domain_is_one_collapsed_toggle_holding_its_scenarios() -> None:
     at = _fresh_evaluate_page()
     assert not at.exception
     toggles = _domain_toggles(at)
-    assert "Hiring (12)" in toggles
+    assert "Hiring (13)" in toggles
     assert len(toggles) >= 4
     assert not any(toggles.values())
-    hiring = next(e for e in at.expander if e.label == "Hiring (12)")
+    hiring = next(e for e in at.expander if e.label == "Hiring (13)")
     assert f"load_{UNCONFIRMED}" in {b.key for b in hiring.button}
 
 
@@ -91,7 +91,7 @@ def test_loading_a_scenario_opens_only_its_domain_toggle() -> None:
     at = _fresh_evaluate_page()
     at.button(key=f"load_{UNCONFIRMED}").click().run()
     toggles = _domain_toggles(at)
-    assert [label for label, opened in toggles.items() if opened] == ["Hiring (12)"]
+    assert [label for label, opened in toggles.items() if opened] == ["Hiring (13)"]
 
 
 def test_loading_a_scenario_fills_every_input_and_preselects_its_metrics() -> None:

@@ -59,6 +59,7 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "documentation_presence": "What share of the required system-card fields is really filled in?",
     "role_accountability": "What share of the tool calls was made by an agent that has a named owner?",
     "failure_escalation": "After how many of the run's failures was a human told?",
+    "ai_disclosure": "Were people told, at first contact, that they deal with an AI, and were files marked?",
 }
 
 # Opt-in metrics are never in METRIC_DEFINITIONS (that dict is asserted
@@ -108,6 +109,8 @@ FINDING_LABELS: dict[str, str] = {
     "missing_controls": "Checks that did not run",
     "unowned_agents": "Agents without an owner",
     "unreported_failures": "Failures nobody was told about",
+    "undisclosed_messages": "Messages that do not say an AI wrote them",
+    "unmarked_files": "Files not marked as made by AI",
     "missing_fields": "Missing system card fields",
 }
 _ITEMS_SHOWN = 5

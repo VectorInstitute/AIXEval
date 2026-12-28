@@ -1,6 +1,7 @@
 """Eight-question card and posthoc metrics."""
 
 from aixeval.scorecard.abstention import score_abstention
+from aixeval.scorecard.ai_disclosure import score_ai_disclosure
 from aixeval.scorecard.bertscore import score_bertscore
 from aixeval.scorecard.bleu import score_bleu
 from aixeval.scorecard.caption_quality import score_caption_quality
@@ -123,6 +124,7 @@ __all__ = [
     "metrics_for_dimension",
     "require_na_reason",
     "score_abstention",
+    "score_ai_disclosure",
     "score_bertscore",
     "score_bleu",
     "score_caption_quality",

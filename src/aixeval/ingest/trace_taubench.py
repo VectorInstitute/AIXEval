@@ -98,6 +98,18 @@ def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_A
     return spans
 
 
+def replies_taubench(payload: dict[str, Any]) -> list[str]:
+    """Return every text the user read, in order.
+
+    The text of a message that also calls a tool is left out: tau-bench runs
+    the call and never shows that text to its user.
+    """
+    messages = [message for message in payload.get("traj") or [] if isinstance(message, dict)]
+    said = [m for m in messages if m.get("role") == "assistant" and not m.get("tool_calls")]
+    texts = [text_or_none(message.get("content")) for message in said]
+    return [text for text in texts if text and text.strip()]
+
+
 def _tool_spans(message_index: int, tool_calls: list[Any], tool_results: dict[str, str]) -> list[Span]:
     spans: list[Span] = []
     for call_index, call in enumerate(tool_calls):

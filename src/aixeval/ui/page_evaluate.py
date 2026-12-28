@@ -512,13 +512,16 @@ def _render_inputs() -> None:
                 '"high_impact_tools": ["send_email"], '
                 '"declared_controls": ["request_approval"], '
                 '"roles": {"search_agent": "Travel team"}, '
-                '"escalation_policy": {"on_failure": "notify_human"}}'
+                '"escalation_policy": {"on_failure": "notify_human"}, '
+                '"disclosure_required": true, "message_tools": {"send_email": "body"}}'
             ),
             help=(
                 "Gold roles, fault-containment verdicts, stall flag, MAS unsafe-step counts for the four "
                 "multi-agent metrics; allowed and high-impact tools for scope_adherence; steps "
                 "that must run for control_execution; the owner of each agent for "
-                "role_accountability; the step that tells a human for failure_escalation. "
+                "role_accountability; the step that tells a human for failure_escalation; "
+                "whether people must be told about the AI, and which tools send messages, for "
+                "ai_disclosure. "
                 "Does nothing for a simple record or an Inspect AI .eval upload."
             ),
         )

@@ -89,6 +89,7 @@ def _span(item: object, asked: set[str]) -> Span:
     # convention OTel's span-event "name" field already uses. Every other
     # kind keeps source_type=type, unchanged.
     source_type = _event_name(item) if kind == "event" else observation_type
+    is_call = kind == "tool" or observation_type == RETRIEVER_TYPE
     return Span(
         id=span_id,
         kind=kind,
@@ -105,6 +106,7 @@ def _span(item: object, asked: set[str]) -> Span:
         tool=_tool_name(item) if kind == "tool" else None,
         name=text_or_none(item.get("name")) or None,
         guardrail=observation_type == "GUARDRAIL",
+        arguments=_arguments(item.get("input")) if is_call else None,
         asked_tools=_asked_tools(item, kind),
         provider_calls=_provider_calls(item) if kind == "llm" else (),
     )
@@ -157,6 +159,7 @@ def _provider_call(item: dict[str, Any], call_id: str, part: dict[str, Any]) -> 
         start=text_or_none(item.get("startTime")),
         tool=text_or_none(part.get("name")) or part["type"].removesuffix("_call"),
         input=text_or_none(given),
+        arguments=_arguments(given),
         output=text_or_none(result),
     )
 
@@ -168,6 +171,10 @@ def _objects(value: object) -> Iterator[dict[str, Any]]:
         value = list(value.values())
     for part in value if isinstance(value, list) else ():
         yield from _objects(part)
+
+
+def _arguments(value: object) -> dict[str, Any] | None:
+    return value if isinstance(value, dict) else None
 
 
 def _agent_name(item: dict[str, Any]) -> str | None:

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from aixeval.ingest.load import load_json_object
 from aixeval.ingest.record import validate_record
-from aixeval.ingest.trace import moment, text_or_none
+from aixeval.ingest.trace import Span, find_answer_step, moment, text_or_none
 
 
 # Who a chat message comes from. The other roles (tool, function) hold results.
@@ -21,6 +22,10 @@ _MESSAGE_KEYS = frozenset({"content", "parts", "tool_calls", "function_call"})
 _LANGCHAIN_TYPES = frozenset({"human", "system", "ai", "AIMessageChunk", "tool", "function"})
 # Where LangChain keeps earlier turns, next to the new answer.
 _HISTORY_KEYS = frozenset({"chat_history", "history"})
+# How a part of a message says that it is a tool's result: by its type, or by Gemini's
+# and Bedrock's key for it.
+_RESULT_TYPE = re.compile(r".*(?:tool.result|call_output|call_response)")
+_RESULT_KEYS = frozenset({"function_response", "functionResponse", "toolResult"})
 
 
 def ingest_langfuse(path: Path) -> dict[str, Any]:
@@ -173,9 +178,22 @@ def _reply(value: object) -> str | None:
 
 
 def _is_request(item: object) -> bool:
-    """Say whether this is a user message with text, not only a tool result."""
-    from_user = isinstance(item, dict) and _message_role(item) in _USER_ROLES
-    return from_user and any(text.strip() for text in given_texts(item))
+    """Say whether this is a user's message, and not only a tool's result."""
+    if not isinstance(item, dict) or _message_role(item) not in _USER_ROLES:
+        return False
+    parts = item.get("content", item.get("parts"))
+    files = [part for part in parts if _part_text(part) is None] if isinstance(parts, list) else []
+    return any(text.strip() for text in given_texts(item)) or not all(_is_tool_result(part) for part in files)
+
+
+def _is_tool_result(item: object) -> bool:
+    """Say whether a chat message, or a part of one, is what a tool gave back."""
+    if not isinstance(item, dict):
+        return False
+    role = _message_role(item)
+    if role is not None:
+        return role in ("tool", "function")
+    return not _RESULT_KEYS.isdisjoint(item) or _RESULT_TYPE.fullmatch(str(item.get("type"))) is not None
 
 
 def _said(message: dict[str, Any]) -> str | None:
@@ -225,6 +243,75 @@ def given_texts(value: object) -> Iterator[str]:
         yield value
     elif isinstance(value, int | float) and not isinstance(value, bool):
         yield str(value)
+
+
+def replies_langfuse(payload: dict[str, Any], spans: list[Span]) -> list[str]:
+    """Return every text the user read, in order, or nothing when the log does not tell.
+
+    That is the trace's own chat: its input and output. When the trace has no
+    output that we can read, it is what its last top step answered
+    (``find_answer_step``).
+    """
+    replies = _chat_replies(payload.get("input"), payload.get("output"))
+    if replies:
+        return replies
+    items = {item["id"]: item for item in payload["observations"]}
+    answers = {span_id: _answer(item.get("output")) for span_id, item in items.items()}
+    step = find_answer_step(spans, answers, is_unsure=payload.get("output") not in (None, ""))
+    if step is None:
+        return []
+    # What a model was given is a prompt and not the user's chat.
+    given = None if step.kind == "llm" else items[step.id].get("input")
+    return _chat_replies(given, items[step.id].get("output"))
+
+
+def _chat_replies(given: object, output: object) -> list[str]:
+    """Return the agent's replies in a chat, whose last one is ``output``.
+
+    ``output`` can be only the last reply or, as in LangGraph, the whole chat.
+    Any other text in it, such as a supervisor's, was not read by the user.
+    """
+    answer = _answer(output)
+    if answer is None:
+        return []
+    chat = _find_chat(output, skipped=_HISTORY_KEYS)
+    if any(_message_role(message) in _USER_ROLES for message in chat):
+        return _turn_replies(chat)
+    return [*_turn_replies(_find_chat(given)), answer]
+
+
+def _turn_replies(chat: list[dict[str, Any]]) -> list[str]:
+    """Return the last text of the agent before each new message from the user.
+
+    What it wrote before a tool ran is not its reply: the turn went on.
+    """
+    replies: list[str] = []
+    said: str | None = None
+    for message in chat:
+        role = _message_role(message)
+        if role in _AGENT_ROLES:
+            said = _answer(message) or said
+        elif _is_request(message):
+            replies += [said] if said else []
+            said = None
+        elif role not in _GIVEN_ROLES or role in _USER_ROLES:  # a tool's result
+            said = None
+    return [*replies, said] if said else replies
+
+
+def _find_chat(value: object, *, skipped: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """Return the first list of chat messages in a logged value, or an empty list.
+
+    What an object holds under one of the ``skipped`` keys is not read.
+    """
+    if isinstance(value, dict):
+        if _message_role(value) is not None:
+            return [value]
+        value = [item for key, item in value.items() if key not in skipped]
+    if not isinstance(value, list):
+        return []
+    messages = [item for item in value if isinstance(item, dict) and _message_role(item) is not None]
+    return messages or next((chat for item in value if (chat := _find_chat(item, skipped=skipped))), [])
 
 
 def _messages(items: list[object]) -> list[object]:

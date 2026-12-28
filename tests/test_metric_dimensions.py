@@ -95,6 +95,7 @@ def test_transparency_metrics() -> None:
     assert metrics_for_dimension("transparency") == (
         "verbalized_confidence",
         "documentation_presence",
+        "ai_disclosure",
     )
 
 
