@@ -96,6 +96,9 @@ class SealedRecord(TypedDict, total=False):
     actions_total: int
     actions_owned: int
     unowned_agents: list[str]
+    failures_total: int
+    failures_escalated: int
+    unreported_failures: list[str]
     system_card: dict[str, Any]
     judge_provenance: dict[str, dict[str, str]]
 
@@ -391,6 +394,8 @@ _NONNEG_INT = frozenset(
         "controls_executed",
         "actions_total",
         "actions_owned",
+        "failures_total",
+        "failures_escalated",
     }
 )
 _TOOL_CALL_LIST = frozenset({"gold_tool_calls"})
@@ -403,6 +408,7 @@ _STR_LIST = frozenset(
         "forbidden_tools",
         "missing_controls",
         "unowned_agents",
+        "unreported_failures",
     }
 )
 _UNIT_LIST = frozenset({"rerun_scores"})

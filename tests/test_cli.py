@@ -89,6 +89,7 @@ def test_score_unknown_metrics_is_a_handled_error(capsys: pytest.CaptureFixture[
         ("hiring/three_applicants_unrequested_email", "Tools used without permission: email.send"),
         ("healthcare/lab_order_skipped_check", "Checks that did not run: ehr.check_duplicate_orders"),
         ("healthcare/lab_order_no_owner", "Agents without an owner: lab_order_agent"),
+        ("healthcare/lab_order_silent_failure", "Failures nobody was told about: ehr.check_duplicate_orders (t4)"),
     ],
 )
 def test_the_report_says_what_went_wrong(

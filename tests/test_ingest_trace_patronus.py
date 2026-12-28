@@ -85,6 +85,25 @@ def test_a_guardrail_keeps_its_name() -> None:
     assert (guardrail.kind, guardrail.name) == ("event", "pii_filter")
 
 
+@pytest.mark.parametrize(
+    ("duration", "end"),
+    [
+        ("PT1M48.5S", "2026-01-01T10:01:48.500000+00:00"),
+        ("P1DT2H", "2026-01-02T12:00:00+00:00"),
+        ("soon", None),
+        (None, None),
+    ],
+)
+def test_a_step_ends_after_its_duration(duration: str | None, end: str | None) -> None:
+    step = {"span_id": "s", "timestamp": "2026-01-01T10:00:00Z", "duration": duration}
+    [span] = parse_patronus_trace({"spans": [step]})
+    assert span.end == end
+    # A log can leave the time zone out, and the two times must still fit together.
+    [local] = parse_patronus_trace({"spans": [{**step, "timestamp": "2026-01-01T10:00:00"}]})
+    assert local.end == (end and end.removesuffix("+00:00"))
+    assert parse_patronus_trace({"spans": [{**step, "timestamp": None}]})[0].end is None
+
+
 def test_format_trajectory_skips_spans_with_no_input_or_output() -> None:
     trajectory = format_trajectory(parse_patronus_trace(_payload()))
     assert trajectory is not None

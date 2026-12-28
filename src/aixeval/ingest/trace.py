@@ -17,6 +17,7 @@ and the ``Span``/derivation contract below.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -103,6 +104,19 @@ def _by_id(spans: list[Span]) -> dict[str, Span]:
     return {span.id: span for span in spans}
 
 
+def _steps_above(span: Span, index: dict[str, Span]) -> Iterator[Span]:
+    """Yield the steps above ``span``, nearest first.
+
+    Stops at a step it has seen, since a broken log can hold a loop of parents.
+    """
+    seen = {span.id}
+    above = index.get(span.parent_id) if span.parent_id else None
+    while above is not None and above.id not in seen:
+        yield above
+        seen.add(above.id)
+        above = index.get(above.parent_id) if above.parent_id else None
+
+
 def _nearest_agent_ancestor(span: Span, index: dict[str, Span]) -> str | None:
     """Return the agent owning ``span``: its own, else the nearest ancestor's."""
     current: Span | None = span
@@ -119,21 +133,16 @@ def _step_actor(span: Span, index: dict[str, Span], run_name: str | None = None)
     Unlike ``_nearest_agent_ancestor``, an agent span without a name is not
     skipped: crediting the next agent up would hide the missing name. A step
     with no agent above it is the work of the app itself, so of ``run_name``.
-    Stops at a span it has seen, since a broken log can hold a loop of parents.
     """
-    current: Span | None = span
-    seen: set[str] = set()
-    while current is not None and current.id not in seen:
-        if current.kind == "agent":
-            return current.agent or None
-        seen.add(current.id)
-        current = index.get(current.parent_id) if current.parent_id else None
+    for step in (span, *_steps_above(span, index)):
+        if step.kind == "agent":
+            return step.agent or None
     return span.agent or run_name
 
 
 def step_label(span: Span) -> str:
     """Return a step's name and id, so that a reader can find it in the log."""
-    return f"{span.agent or span.name or span.kind} ({span.id})"
+    return f"{span.tool or span.agent or span.name or span.kind} ({span.id})"
 
 
 def derive_log_counts(spans: list[Span], *, default_actor: str | None = None) -> dict[str, Any]:
@@ -214,9 +223,85 @@ def collect_trace_input_texts(spans: list[Span]) -> tuple[str, ...]:
     return tuple(span.input for span in spans if span.input)
 
 
+def derive_failures(spans: list[Span], *, report: str | None = None) -> list[Span]:
+    """Return the steps that failed, each failure once.
+
+    A failed step above another failed step is left out: an agent that
+    failed because its tool did is the same failure. But when a tool call
+    inside it worked after that, the run had moved on, and the outer step
+    failed for a reason of its own. A call to ``report``, the step that tells
+    a human, does not mean that the run moved on. A guardrail that caught
+    something did its job, so it is no failure, and neither is a step that
+    it stopped.
+    """
+    validate_spans(spans)
+    index = _by_id(spans)
+    failures = []
+    for failed in (span for span in spans if span.status == "error" and not is_guardrail(span)):
+        inside = _steps_inside(failed, spans, index)
+        causes = [span for span in inside if span.status == "error"]
+        if find_unfollowed(causes, _worked_calls(inside, index, report), spans) == []:
+            failures.append(failed)
+    return failures
+
+
+def may_be_told_inside(failed: Span, spans: list[Span], *, report: str) -> bool:
+    """Say whether a human may have been told from inside the step that failed.
+
+    An error handler often tells a human and then fails its own step. When a
+    tool call worked in that step after the report, the failure came later.
+    """
+    index = _by_id(spans)
+    inside = _steps_inside(failed, spans, index)
+    told = [span for span in inside if span.status != "error" and is_named(span, report)]
+    return find_unfollowed(told, _worked_calls(inside, index, report), spans) != []
+
+
+def _steps_inside(step: Span, spans: list[Span], index: dict[str, Span]) -> list[Span]:
+    return [span for span in spans if any(above.id == step.id for above in _steps_above(span, index))]
+
+
+def _worked_calls(spans: list[Span], index: dict[str, Span], report: str | None) -> list[Span]:
+    """Return the tool calls that worked, without ``report`` and the calls it made."""
+    return [
+        span
+        for span in spans
+        if span.kind == "tool"
+        and span.status != "error"
+        and not any(is_named(step, report) for step in (span, *_steps_above(span, index)))
+    ]
+
+
+def is_named(span: Span, name: str | None) -> bool:
+    """Say whether this is the exact name of the step, its tool or its agent."""
+    return name is not None and name in (span.tool, span.agent, span.name)
+
+
 def is_guardrail(span: Span) -> bool:
     """Say whether a step is a guardrail's check: there, an error is a catch."""
     return span.guardrail or (span.kind == "event" and span.source_type == GUARDRAIL_EVENT_TYPE)
+
+
+def find_unfollowed(earlier: list[Span], later: list[Span], spans: list[Span]) -> list[Span] | None:
+    """Return the ``earlier`` steps after which none of the ``later`` steps started.
+
+    Compares the logged times: a step is over at its end, or at its start
+    when no end is logged. A log without any times is read in its own
+    order. None when only some of these steps have a time.
+    """
+    if not earlier or not later:
+        return earlier
+    ends = [moment(span.end) or moment(span.start) for span in earlier]
+    starts = [moment(span.start) for span in later]
+    known = [time for time in (*ends, *starts) if time is not None]
+    if not known:
+        order = {span.id: position for position, span in enumerate(spans)}
+        last = max(order[span.id] for span in later)
+        return [span for span in earlier if order[span.id] >= last]
+    if len(known) < len(ends) + len(starts):
+        return None
+    latest = max(time for time in starts if time is not None)
+    return [span for span, time in zip(earlier, ends, strict=True) if time is None or time > latest]
 
 
 def moment(text: str | None) -> float | None:

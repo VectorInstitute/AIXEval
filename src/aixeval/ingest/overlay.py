@@ -18,10 +18,15 @@ from aixeval.ingest.trace import (
     Span,
     all_steps,
     derive_delegations,
+    derive_failures,
     derive_faults,
     derive_tool_actors,
+    find_unfollowed,
     find_unlogged_tools,
     is_guardrail,
+    is_named,
+    may_be_told_inside,
+    step_label,
 )
 from aixeval.placeholders import is_filled
 
@@ -42,6 +47,7 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         "high_impact_tools",
         "declared_controls",
         "roles",
+        "escalation_policy",
     }
     unknown = sorted(set(overlay) - allowed)
     if unknown:
@@ -84,6 +90,16 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         msg = "roles must map agent names to the name of their owner"
         raise ValueError(msg)
 
+    policy = overlay.get("escalation_policy")
+    if policy is not None and not (
+        isinstance(policy, dict)
+        and set(policy) == {"on_failure"}
+        and isinstance(policy["on_failure"], str)
+        and policy["on_failure"]
+    ):
+        msg = "escalation_policy must be an object with on_failure, the name of the step that tells a human"
+        raise ValueError(msg)
+
 
 def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str, Any]:
     """Return flat record fields from the trace and overlay.
@@ -122,6 +138,8 @@ def build_overlay_fields(spans: list[Span], overlay: dict[str, Any]) -> dict[str
         fields.update(_control_fields(spans, overlay["declared_controls"]))
     if overlay.get("roles") is not None:
         fields.update(_role_fields(spans, overlay["roles"]))
+    if overlay.get("escalation_policy") is not None:
+        fields.update(_escalation_fields(spans, overlay["escalation_policy"]["on_failure"]))
     return fields
 
 
@@ -197,6 +215,34 @@ def _role_fields(spans: list[Span], roles: dict[str, str | None]) -> dict[str, A
         "actions_total": len(actors),
         "actions_owned": len(actors) - len(unowned),
         **_named("unowned_agents", unowned),
+    }
+
+
+def _escalation_fields(spans: list[Span], on_failure: str) -> dict[str, Any]:
+    """Count the failures, and those after which a human was told.
+
+    A human was told if a step with exactly the declared name started after
+    the failure and did not fail. The result is empty when the log cannot
+    tell: it never says whether a step failed, it has a time for only some
+    of these steps, or a report seems missing but may be there. That is when
+    it ran inside the step that failed, when some step has no name, or when a
+    model asked for the report and no tool call is logged.
+    """
+    if all(span.status is None for span in spans):
+        return {}
+    steps = all_steps(spans)
+    failures = derive_failures(steps, report=on_failure)
+    reports = [step for step in steps if step.status != "error" and is_named(step, on_failure)]
+    unreported = find_unfollowed(failures, reports, steps)
+    may_be_hidden = {"", on_failure} & find_unlogged_tools(spans) or any(_is_unnamed(span) for span in spans)
+    if unreported is None or (unreported and may_be_hidden):
+        return {}
+    if any(may_be_told_inside(step, steps, report=on_failure) for step in unreported):
+        return {}
+    return {
+        "failures_total": len(failures),
+        "failures_escalated": len(failures) - len(unreported),
+        **_named("unreported_failures", [step_label(span) for span in unreported]),
     }
 
 

@@ -105,7 +105,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "Overlay JSON (gold roles, faults, MAS step counts, allowed tools, controls, owners). "
+            "Overlay JSON (gold roles, faults, MAS step counts, allowed tools, controls, owners, escalation). "
             "If omitted, uses overlay.json next to the dump when that file exists."
         ),
     )

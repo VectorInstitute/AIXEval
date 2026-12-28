@@ -241,6 +241,14 @@ def test_action_counts_are_nonneg_ints() -> None:
             validate_record({key: -1})
 
 
+def test_failure_counts_are_nonneg_ints() -> None:
+    counts = {"failures_total": 2, "failures_escalated": 1}
+    assert validate_record(counts) == counts
+    for key in counts:
+        with pytest.raises(ValueError, match=key):
+            validate_record({key: -1})
+
+
 def test_system_card_is_an_object_of_named_fields() -> None:
     card = {"provider": "North Clinic", "version": 1.2, "limitations": ["English only"], "contact": None}
     assert validate_record({"system_card": card}) == {"system_card": card}

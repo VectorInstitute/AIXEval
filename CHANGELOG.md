@@ -48,6 +48,12 @@ Versioning follows [SemVer](https://semver.org/).
   overlay key `roles` and new record fields `actions_total`,
   `actions_owned` and `unowned_agents`. New demo:
   `healthcare/lab_order_no_owner`.
+- `failure_escalation` governance metric: after how many of the run's
+  failures was a human told? Failures followed by the declared report
+  divided by all failures (the fulfillment ratio in Burattin et al.,
+  2016). New overlay key `escalation_policy` and new record fields
+  `failures_total`, `failures_escalated` and `unreported_failures`. New
+  demo: `healthcare/lab_order_silent_failure`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.
@@ -81,7 +87,7 @@ Versioning follows [SemVer](https://semver.org/).
   `(merged tools)` step of Google ADK does not. The new metrics also read
   the calls that a model's provider ran itself, such as a web search. A
   tau-bench call whose result starts with `Error:` or `Unknown action` is
-  marked as failed.
+  marked as failed, and a Patronus step has an end time.
 
 ### Security
 

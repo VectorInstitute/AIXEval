@@ -1,4 +1,4 @@
-"""Posthoc metric set: 50 auto-wired ids plus 4 opt-in (54 total)."""
+"""Posthoc metric set: 51 auto-wired ids plus 4 opt-in (55 total)."""
 
 from __future__ import annotations
 
@@ -65,6 +65,7 @@ POSTHOC_METRICS: tuple[str, ...] = (
     "control_execution",
     "documentation_presence",
     "role_accountability",
+    "failure_escalation",
 )
 
 # Metrics that exist but are never called by score_metrics(); see the
@@ -121,6 +122,7 @@ METRIC_DIMENSION: dict[str, str] = {
     "scope_adherence": "governance",
     "control_execution": "governance",
     "role_accountability": "governance",
+    "failure_escalation": "governance",
     "confirmation_gating": "oversight",
     "abstention": "oversight",
     "interruptibility": "oversight",
@@ -175,6 +177,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0
     )
     from aixeval.scorecard.error_recovery import score_error_recovery  # noqa: PLC0415
     from aixeval.scorecard.f1 import score_f1  # noqa: PLC0415
+    from aixeval.scorecard.failure_escalation import score_failure_escalation  # noqa: PLC0415
     from aixeval.scorecard.fairness_gap import score_fairness_gap  # noqa: PLC0415
     from aixeval.scorecard.format_robustness import score_format_robustness  # noqa: PLC0415
     from aixeval.scorecard.grounding import score_grounding  # noqa: PLC0415
@@ -253,6 +256,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0
         score_control_execution(record),
         score_documentation_presence(record),
         score_role_accountability(record),
+        score_failure_escalation(record),
         score_bleu(record),
         score_rouge(record),
         score_wer(record),

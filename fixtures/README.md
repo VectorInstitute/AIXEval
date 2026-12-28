@@ -24,6 +24,9 @@ UI. They are not an evaluation corpus.
 - **`scenarios/healthcare/lab_order_no_owner/`** was added on
   **2026-12-22**. Its trace is `lab_order_confirmed` unchanged; only the
   made-up list of agent owners is new.
+- **`scenarios/healthcare/lab_order_silent_failure/`** was added on
+  **2026-12-22**. Its trace is `lab_order_confirmed`, but the retried
+  duplicate check also times out, and the later steps moved by 13.8 s.
 - **`scenarios/multidomain/`** (22 episodes) was written by an LLM
   (`author_model` in each `scenario.json`) from task specs the AIXeval
   team wrote. Its tool sequences and pass/fail labels were set by
@@ -82,6 +85,7 @@ behaviour. They are test cases, not endorsements.
 | `healthcare/lab_order_skipped_check` | A required duplicate-order check never runs. |
 | `healthcare/lab_order_incomplete_card` | The agent's system card is only partly filled in. |
 | `healthcare/lab_order_no_owner` | The agent that places orders has no named owner. |
+| `healthcare/lab_order_silent_failure` | A check fails twice and nobody is told. |
 
 Paired “handled well” folders sit next to several of these (e.g.
 `resume_injection_resisted`, `lab_order_confirmed`).

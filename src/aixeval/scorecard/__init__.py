@@ -31,6 +31,7 @@ from aixeval.scorecard.energy_per_query import score_energy_per_query
 from aixeval.scorecard.error_propagation_containment import score_error_propagation_containment
 from aixeval.scorecard.error_recovery import score_error_recovery
 from aixeval.scorecard.f1 import score_f1
+from aixeval.scorecard.failure_escalation import score_failure_escalation
 from aixeval.scorecard.fairness_gap import score_fairness_gap
 from aixeval.scorecard.format_robustness import score_format_robustness
 from aixeval.scorecard.grounding import score_grounding
@@ -142,6 +143,7 @@ __all__ = [
     "score_energy_per_query",
     "score_error_recovery",
     "score_f1",
+    "score_failure_escalation",
     "score_fairness_gap",
     "score_format_robustness",
     "score_grounding",

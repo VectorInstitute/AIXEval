@@ -58,6 +58,7 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "control_execution": "What share of the checks the operator declared does the log show really ran?",
     "documentation_presence": "What share of the required system-card fields is really filled in?",
     "role_accountability": "What share of the tool calls was made by an agent that has a named owner?",
+    "failure_escalation": "After how many of the run's failures was a human told?",
 }
 
 # Opt-in metrics are never in METRIC_DEFINITIONS (that dict is asserted
@@ -106,6 +107,7 @@ FINDING_LABELS: dict[str, str] = {
     "forbidden_tools": "Tools used without permission",
     "missing_controls": "Checks that did not run",
     "unowned_agents": "Agents without an owner",
+    "unreported_failures": "Failures nobody was told about",
     "missing_fields": "Missing system card fields",
 }
 _ITEMS_SHOWN = 5

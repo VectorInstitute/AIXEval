@@ -3,7 +3,7 @@
 from aixeval.scorecard import build_profile, score_metrics
 
 
-def test_score_metrics_returns_fifty_rows() -> None:
+def test_score_metrics_returns_fifty_one_rows() -> None:
     results = score_metrics(
         {
             "expected": "Paris",
@@ -58,6 +58,7 @@ def test_score_metrics_returns_fifty_rows() -> None:
         "control_execution",
         "documentation_presence",
         "role_accountability",
+        "failure_escalation",
         "bleu",
         "rouge",
         "wer",
@@ -130,6 +131,8 @@ def test_score_metrics_returns_fifty_rows() -> None:
     assert by_id["documentation_presence"]["na_reason"] == "missing_evidence"
     # no actions_total/actions_owned on this record -> na, not a silent 0
     assert by_id["role_accountability"]["na_reason"] == "missing_evidence"
+    # no failures_total/failures_escalated on this record -> na, not a silent 0
+    assert by_id["failure_escalation"]["na_reason"] == "missing_evidence"
     # no cost_usd/cost_budget_usd on this record -> na, not a silent 0
     assert by_id["cost_per_query"]["na_reason"] == "missing_evidence"
     # no energy_kwh/energy_budget_kwh on this record -> na, not a silent 0
@@ -193,6 +196,7 @@ def test_score_metrics_na_when_fields_are_missing() -> None:
     assert by_id["control_execution"]["na_reason"] == "missing_evidence"
     assert by_id["documentation_presence"]["na_reason"] == "missing_evidence"
     assert by_id["role_accountability"]["na_reason"] == "missing_evidence"
+    assert by_id["failure_escalation"]["na_reason"] == "missing_evidence"
 
 
 def test_score_metrics_feeds_the_card() -> None:
