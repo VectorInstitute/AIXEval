@@ -314,6 +314,29 @@ def _find_chat(value: object, *, skipped: frozenset[str] = frozenset()) -> list[
     return messages or next((chat for item in value if (chat := _find_chat(item, skipped=skipped))), [])
 
 
+def outside_text(*values: object) -> str | None:
+    """Return everything in these logged inputs but the agent's own words, or None.
+
+    In a chat that is what the user and the system said, and then what tools
+    gave back, each as JSON.
+    """
+    texts = [text for value in values for text in (*given_texts(value), *_tool_results(value))]
+    return "\n".join(texts) if any(text.strip() for text in texts) else None
+
+
+def _tool_results(value: object) -> Iterator[str]:
+    """Yield each tool result in a logged chat.
+
+    LangChain logs the list of tools in the same way. The agent did not write
+    that either.
+    """
+    if _is_tool_result(value):
+        yield json.dumps(value, ensure_ascii=False, default=str)
+    elif isinstance(value, dict | list):
+        for part in value.values() if isinstance(value, dict) else value:
+            yield from _tool_results(part)
+
+
 def _messages(items: list[object]) -> list[object]:
     """Return the chat messages in a list, or the whole list if it holds none."""
     return [item for item in items if isinstance(item, dict) and _message_role(item) is not None] or items

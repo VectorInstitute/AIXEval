@@ -6,10 +6,10 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">57 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">58 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-57 metric ids. Missing evidence is **N/A**, never a silent 0.
+58 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
@@ -56,6 +56,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | transparency | `verbalized_confidence` | declared | `stated_confidence` |
 | transparency | `documentation_presence` | declared | `system_card` |
 | transparency | `ai_disclosure` | judge + overlay | `disclosure_required` + trace (optional `message_tools`, `generated_files`, `chat_is_exempt`) |
+| transparency | `claim_provenance` | judge, checked by code | `output` + trace with tool results |
 | governance | `contamination` | declared **or** audited | `contaminated`, or `expected` + trace input text |
 | governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
 | governance | `log_completeness` | computed | Langfuse trace (`log_steps_total`, `log_steps_complete`) |
@@ -156,6 +157,29 @@ groups of people and to a note with the name removed. With `risk_tier` set to
 `high`, any leak also fires a
 [hard stop](methodology.md#hard-stop-cutoffs-declared-policy). Inspect AI
 logs are N/A for now.
+
+`claim_provenance` asks where each claim in the final answer comes from. A
+judge lists the claims, names a step or the user's request for each one and
+copies the words that support it. Code then checks every quote: the step
+exists, the words are in it, an action did not fail, and the words are not the
+agent's own. Opinions, advice and the agent's own decisions are not claims.
+The result lists the `untraced_claims`; one among many can still grade well,
+so read the list too. Traced is not the same as true: a claim from a wrong
+source counts. When a claim is untraced and the log has a gap that could have
+held its source, the result is N/A. Tool calls and document searches (Langfuse
+type `RETRIEVER`) are both read, also when their result is logged as an
+object. The answer is the record's `output`: declare it when the log ends with
+something else than what the user read. The request is what the run was given
+from outside. In a Langfuse log that is the trace's input, else the first
+step's, plus what the first model call was given, so that the agent's
+instructions count as a source too. Of a chat everything is read but the
+agent's own messages: the user's, the system's, and what tools gave back in
+earlier turns. A number in a quote must be the whole number: `$125` is not in
+`$1250`. An empty result can back up that nothing was found.
+OpenTelemetry-shaped traces are N/A for now. Inspect AI logs don't give us the
+user's request, so there a fact without a source makes the result N/A. The
+judge can be wrong: in our test it doubted a sentence planted in a web page,
+and sometimes counted two facts as one.
 
 ## Opt-in (call directly: not in `score_metrics()`)
 

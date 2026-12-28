@@ -100,6 +100,12 @@ def test_a_tool_call_failed_when_the_environment_says_so(result: str | None, sta
     assert tool.status == status
 
 
+def test_what_the_agent_was_given_holds_its_instructions() -> None:
+    chat = [{"role": "system", "content": "Refunds take 5 days."}, {"role": "user", "content": "Hi"}]
+    [agent] = parse_taubench_trace({"traj": chat})
+    assert (agent.input, agent.asked) == ("Hi", "Refunds take 5 days.\n\nHi")
+
+
 def test_detect_and_parse_recognizes_the_traj_key() -> None:
     spans = detect_and_parse(_episode('{"order_id": "#100"}'))
     assert any(s.kind == "agent" for s in spans)

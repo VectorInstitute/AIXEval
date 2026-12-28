@@ -657,6 +657,7 @@ def _metric_is_possible(metric_id: str, scorable: dict[str, dict[str, Any]], res
         trajectory=result.trajectory,
         image_path=st.session_state["image_path"],
         evidence=extract_live_grounding_evidence(st.session_state.get("ingest_payload"), result.spans),
+        spans=result.spans,
     )
 
 
@@ -818,6 +819,7 @@ def _run_evaluation(result: IngestResult, selected_ids: set[str], *, replay: boo
                     selected_ids=selected_ids,
                     client=client,
                     evidence=extract_live_grounding_evidence(state["ingest_payload"], result.spans),
+                    spans=result.spans,
                 )
             rationale.update(live_rationale)
         except Exception as exc:  # noqa: BLE001 (a client build failure should not crash the app)

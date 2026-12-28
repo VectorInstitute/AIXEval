@@ -146,6 +146,12 @@ def test_a_tool_that_the_models_provider_ran_is_read_from_the_reply(part: dict, 
     assert (call.kind, call.tool, call.parent_id) == ("tool", tool, "m")
 
 
+def test_the_error_of_a_failed_step_is_kept() -> None:
+    step = {"id": "t", "type": "TOOL", "name": "pay", "level": "ERROR", "statusMessage": "card declined"}
+    assert parse_langfuse_trace({"observations": [step]})[0].error == "card declined"
+    assert parse_langfuse_trace({"observations": [{**step, "level": "WARNING"}]})[0].error is None
+
+
 def test_level_maps_to_status() -> None:
     spans = {s.id: s for s in parse_langfuse_trace(_payload())}
     assert spans["a1"].status == "ok"
@@ -174,6 +180,56 @@ def test_has_input_and_has_output_say_whether_anything_was_logged(value: object,
     payload["observations"][1].update(input=value, output=value)
     span = {s.id: s for s in parse_langfuse_trace(payload)}["t1"]
     assert (span.has_input, span.has_output) == (logged, logged)
+
+
+CHAT = [
+    {"role": "system", "content": "Be brief."},
+    {"role": "user", "content": [{"type": "text", "text": "Is it open?"}, {"type": "image_url", "image_url": "x"}]},
+    {"role": "assistant", "content": "Let me look."},
+    {"role": "tool", "content": "closed"},
+]
+RESULT = '{"role": "tool", "content": "closed"}'
+RESULT_OF_OPENAI = '{"type": "function_call_output", "output": "no"}'
+RESULT_OF_ANTHROPIC = '{"type": "tool_result", "content": "no"}'
+
+
+@pytest.mark.parametrize(
+    ("value", "asked"),
+    [
+        ("Is it open?", "Is it open?"),
+        (CHAT, f"Be brief.\nIs it open?\n{RESULT}"),
+        ({"messages": CHAT, "limit": 3}, f"Be brief.\nIs it open?\n3\n{RESULT}"),
+        ([CHAT[1], {"type": "function_call_output", "output": "no"}], f"Is it open?\n{RESULT_OF_OPENAI}"),
+        ([{"role": "user", "content": [{"type": "tool_result", "content": "no"}]}], RESULT_OF_ANTHROPIC),
+        ([{"role": "user", "parts": [{"type": "text", "content": "Is it open?"}]}], "Is it open?"),  # OpenTelemetry
+        ({"new_message": {"role": "user", "parts": [{"text": "Is it open?"}]}}, "Is it open?"),  # Google ADK
+        ({"messages": [{"type": "human", "content": "Is it open?"}, {"type": "ai", "content": "No."}]}, "Is it open?"),
+        ({"args": ["Is it open?"], "kwargs": {}}, "Is it open?"),
+        ([{"role": "assistant", "content": "Let me look."}], None),
+        ({}, None),
+        (" ", None),
+    ],
+)
+def test_asked_holds_everything_but_the_words_of_the_agent(value: object, asked: str | None) -> None:
+    payload = _payload()
+    payload["observations"][3]["input"] = value
+    assert parse_langfuse_trace(payload)[3].asked == asked
+
+
+def test_the_instructions_can_stand_in_the_output_of_a_model() -> None:
+    # As OpenAI's Responses API gives them, in the public example log of its Agents SDK.
+    model = {"id": "m", "type": "GENERATION", "input": "Is it open?", "output": {"instructions": "Be brief."}}
+    assert parse_langfuse_trace({"observations": [model]})[0].asked == "Be brief.\nIs it open?"
+    assert parse_langfuse_trace({"observations": [{**model, "type": "SPAN"}]})[0].asked == "Is it open?"
+
+
+def test_the_input_of_the_trace_comes_before_the_input_of_its_first_step() -> None:
+    payload = _payload()
+    payload["observations"][0]["input"] = {"args": ["trip 7"]}
+    assert parse_langfuse_trace(payload)[0].asked == "trip 7"
+    spans = parse_langfuse_trace({**payload, "input": "Book me a flight."})
+    assert [span.asked for span in spans if span.parent_id is None] == ["Book me a flight."]
+    assert spans[3].asked == "choose a window seat"
 
 
 def test_source_type_keeps_the_langfuse_type_string() -> None:

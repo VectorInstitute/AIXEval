@@ -63,16 +63,17 @@ def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_A
         raise ValueError(msg)
     tool_results = _tool_results_by_call_id(traj)
     spans: list[Span] = []
+    system_texts: list[str] = []
     user_texts: list[str] = []
     last_reply: str | None = None
     for index, message in enumerate(traj):
         if not isinstance(message, dict):
             continue
         role = message.get("role")
-        if role == "user":
+        if role in ("system", "user"):
             text = text_or_none(message.get("content"))
             if text:
-                user_texts.append(text)
+                (user_texts if role == "user" else system_texts).append(text)
             continue
         if role != "assistant":
             continue
@@ -92,6 +93,7 @@ def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_A
             agent=agent_name,
             input="\n\n".join(user_texts) or None,
             output=last_reply,
+            asked="\n\n".join([*system_texts, *user_texts]) or None,
         )
     )
     validate_spans(spans)

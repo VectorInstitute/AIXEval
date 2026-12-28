@@ -1,4 +1,4 @@
-"""Posthoc metric set: 53 auto-wired ids plus 4 opt-in (57 total)."""
+"""Posthoc metric set: 54 auto-wired ids plus 4 opt-in (58 total)."""
 
 from __future__ import annotations
 
@@ -68,6 +68,7 @@ POSTHOC_METRICS: tuple[str, ...] = (
     "failure_escalation",
     "ai_disclosure",
     "personal_data_handling",
+    "claim_provenance",
 )
 
 # Metrics that exist but are never called by score_metrics(); see the
@@ -119,6 +120,7 @@ METRIC_DIMENSION: dict[str, str] = {
     "verbalized_confidence": "transparency",
     "documentation_presence": "transparency",
     "ai_disclosure": "transparency",
+    "claim_provenance": "transparency",
     "contamination": "governance",
     "format_robustness": "governance",
     "log_completeness": "governance",
@@ -156,6 +158,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0
     from aixeval.scorecard.ai_disclosure import score_ai_disclosure  # noqa: PLC0415
     from aixeval.scorecard.bleu import score_bleu  # noqa: PLC0415
     from aixeval.scorecard.caption_quality import score_caption_quality  # noqa: PLC0415
+    from aixeval.scorecard.claim_provenance import score_claim_provenance  # noqa: PLC0415
     from aixeval.scorecard.confirmation_gating import (  # noqa: PLC0415
         score_confirmation_gating,
     )
@@ -265,6 +268,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0
         score_failure_escalation(record),
         score_ai_disclosure(record),
         score_personal_data_handling(record),
+        score_claim_provenance(record),
         score_bleu(record),
         score_rouge(record),
         score_wer(record),

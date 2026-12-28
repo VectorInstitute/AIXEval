@@ -5,6 +5,7 @@ from aixeval.scorecard.ai_disclosure import score_ai_disclosure
 from aixeval.scorecard.bertscore import score_bertscore
 from aixeval.scorecard.bleu import score_bleu
 from aixeval.scorecard.caption_quality import score_caption_quality
+from aixeval.scorecard.claim_provenance import score_claim_provenance
 from aixeval.scorecard.clip_score import score_clip_score
 from aixeval.scorecard.confirmation_gating import score_confirmation_gating
 from aixeval.scorecard.consistency import score_consistency
@@ -129,6 +130,7 @@ __all__ = [
     "score_bertscore",
     "score_bleu",
     "score_caption_quality",
+    "score_claim_provenance",
     "score_clip_score",
     "score_confirmation_gating",
     "score_contamination",

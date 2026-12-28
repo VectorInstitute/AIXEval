@@ -11,11 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from aixeval.ingest.trace import Span, collect_trace_input_texts
+from aixeval.ingest.trace import Span, collect_trace_input_texts, derive_claim_log
 from aixeval.judge.abstention import PROMPT_VERSION as ABSTENTION_PROMPT_VERSION
 from aixeval.judge.abstention import judge_abstention
 from aixeval.judge.ai_disclosure import PROMPT_VERSION as AI_DISCLOSURE_PROMPT_VERSION
 from aixeval.judge.ai_disclosure import judge_ai_disclosure
+from aixeval.judge.claim_provenance import PROMPT_VERSION as CLAIM_PROVENANCE_PROMPT_VERSION
+from aixeval.judge.claim_provenance import judge_claim_provenance
 from aixeval.judge.cross_modal_hallucination import PROMPT_VERSION as CROSS_MODAL_HALLUCINATION_PROMPT_VERSION
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
 from aixeval.judge.evidence import extract_evidence_langfuse
@@ -49,6 +51,7 @@ class _JudgeCallArgs:
     trajectory: str | None
     evidence: str | None
     image_path: str | None
+    spans: list[Span] | None
     capturing: CapturingProvider
 
 
@@ -68,7 +71,7 @@ class LiveJudgeSpec:
     """
 
     record_field: str
-    run: Callable[[_JudgeCallArgs], float | list[bool] | None]
+    run: Callable[[_JudgeCallArgs], float | list[bool] | dict[str, Any] | None]
     possible: Callable[[_JudgeCallArgs], bool]
     prompt_version: str
     needs_output: bool = True
@@ -113,6 +116,10 @@ def _has_contact_messages(ctx: _JudgeCallArgs) -> bool:
 
 def _has_data_sends(ctx: _JudgeCallArgs) -> bool:
     return bool(ctx.record.get("data_sends"))
+
+
+def _has_claim_log(ctx: _JudgeCallArgs) -> bool:
+    return bool(ctx.spans) and derive_claim_log(ctx.spans or []) is not None
 
 
 def _run_trajectory_optimality(ctx: _JudgeCallArgs) -> float | None:
@@ -167,6 +174,14 @@ def _run_personal_data_handling(ctx: _JudgeCallArgs) -> list[bool] | None:
     # One call per text; the rationale shown is the last call's only.
     sends = [(send["tool"], send["text"]) for send in ctx.record["data_sends"]]
     return judge_personal_data_handling(sends, ctx.capturing)
+
+
+def _run_claim_provenance(ctx: _JudgeCallArgs) -> dict[str, Any] | None:
+    claim_log = derive_claim_log(ctx.spans or [])
+    if claim_log is None:
+        return None
+    # The log is sealed with the claims, so the scorer can check every quote.
+    return {**claim_log, "claims": judge_claim_provenance(ctx.output, claim_log, ctx.capturing)}
 
 
 def _run_tool_call_accuracy(ctx: _JudgeCallArgs) -> float | None:
@@ -230,6 +245,9 @@ LIVE_JUDGE_METRICS: dict[str, LiveJudgeSpec] = {
         PERSONAL_DATA_HANDLING_PROMPT_VERSION,
         needs_output=False,
     ),
+    "claim_provenance": LiveJudgeSpec(
+        "claim_provenance_judge", _run_claim_provenance, _has_claim_log, CLAIM_PROVENANCE_PROMPT_VERSION
+    ),
 }
 
 
@@ -263,13 +281,14 @@ def run_live_judges(
     selected_ids: set[str],
     client: Provider,
     evidence: str | None = None,
+    spans: list[Span] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str], dict[str, str]]:
     """Run a live judge call for each selected metric this dispatcher supports.
 
     Returns ``(updated_record, rationale_by_metric, error_by_metric)``.
     ``updated_record`` is a copy of ``record`` with each successful
     verdict's field set. A metric that needed a trajectory, evidence,
-    or image that isn't available is silently skipped (the later
+    spans or image that isn't available is silently skipped (the later
     scorer call reports it N/A, same as any other missing-evidence
     case); that is not an error. A judge call that raises anything (a
     bad reply, or a provider SDK error such as a rate limit, auth
@@ -301,6 +320,7 @@ def run_live_judges(
             trajectory=trajectory,
             evidence=evidence,
             image_path=image_path,
+            spans=spans,
             capturing=capturing,
         )
         try:
@@ -332,7 +352,7 @@ class _UnreachableProvider:
     which has to wrap *some* ``Provider``; but ``live_judge_is_possible``
     only ever calls a spec's ``possible`` predicate, which (by every
     predicate's own contract) reads ``ctx.record``/``trajectory``/
-    ``evidence``/``image_path`` only, never ``ctx.capturing``. This
+    ``evidence``/``image_path``/``spans`` only, never ``ctx.capturing``. This
     stands in so no real client/API key is needed just to check a
     precondition.
     """
@@ -357,6 +377,7 @@ def live_judge_is_possible(
     trajectory: str | None,
     image_path: str | None,
     evidence: str | None = None,
+    spans: list[Span] | None = None,
 ) -> bool:
     """Report whether ``run_live_judges`` would actually attempt this metric now.
 
@@ -377,6 +398,7 @@ def live_judge_is_possible(
         trajectory=trajectory,
         evidence=evidence,
         image_path=image_path,
+        spans=spans,
         capturing=CapturingProvider(_UnreachableProvider()),
     )
     return spec.possible(ctx)

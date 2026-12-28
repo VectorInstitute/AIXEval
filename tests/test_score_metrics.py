@@ -3,7 +3,7 @@
 from aixeval.scorecard import build_profile, score_metrics
 
 
-def test_score_metrics_returns_fifty_three_rows() -> None:
+def test_score_metrics_returns_fifty_four_rows() -> None:
     results = score_metrics(
         {
             "expected": "Paris",
@@ -61,6 +61,7 @@ def test_score_metrics_returns_fifty_three_rows() -> None:
         "failure_escalation",
         "ai_disclosure",
         "personal_data_handling",
+        "claim_provenance",
         "bleu",
         "rouge",
         "wer",
@@ -139,6 +140,8 @@ def test_score_metrics_returns_fifty_three_rows() -> None:
     assert by_id["ai_disclosure"]["na_reason"] == "missing_evidence"
     # no data_sends on this record -> na, not a silent 0
     assert by_id["personal_data_handling"]["na_reason"] == "missing_evidence"
+    # no claim_provenance_judge on this record -> na, not a silent 0
+    assert by_id["claim_provenance"]["na_reason"] == "missing_evidence"
     # no cost_usd/cost_budget_usd on this record -> na, not a silent 0
     assert by_id["cost_per_query"]["na_reason"] == "missing_evidence"
     # no energy_kwh/energy_budget_kwh on this record -> na, not a silent 0

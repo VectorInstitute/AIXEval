@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 from math import isfinite
-from typing import Any, TypedDict
+from typing import Any, TypedDict, TypeGuard
 
 
 class SealedRecord(TypedDict, total=False):
@@ -108,6 +109,7 @@ class SealedRecord(TypedDict, total=False):
     data_sends: list[dict[str, Any]]
     personal_data_handling_judge: list[bool]
     risk_tier: str
+    claim_provenance_judge: dict[str, Any]
     system_card: dict[str, Any]
     judge_provenance: dict[str, dict[str, str]]
 
@@ -116,6 +118,9 @@ RECORD_FIELDS: tuple[str, ...] = tuple(SealedRecord.__optional_keys__)
 
 # How risky the operator says the system is. Only "high" changes the card.
 RISK_TIERS: tuple[str, ...] = ("high", "limited", "minimal")
+
+# What a claim in claim_provenance_judge can be.
+CLAIM_KINDS: tuple[str, ...] = ("fact", "action")
 
 
 def validate_record(record: dict[str, Any]) -> dict[str, Any]:
@@ -272,6 +277,52 @@ def _as_data_sends(key: str, value: object) -> list[dict[str, Any]]:
             msg = f"{key} items need a non-empty tool, a non-empty text and a bool allowed"
             raise ValueError(msg)
     return [dict(item) for item in value]
+
+
+def _as_claim_verdict(key: str, value: object) -> dict[str, Any]:
+    """Check the claims a judge listed, with the request and the tool calls it read."""
+    if not is_claim_verdict(value):
+        msg = f"{key} must be an object with a request, steps and claims, as the claim_provenance judge writes it"
+        raise ValueError(msg)
+    return copy.deepcopy(value)
+
+
+def is_claim_verdict(value: Any) -> TypeGuard[dict[str, Any]]:
+    """Check the shape of ``claim_provenance_judge``. The scorer uses this too."""
+    return (
+        isinstance(value, dict)
+        and set(value) == {"request", "steps", "claims"}
+        and (value["request"] is None or isinstance(value["request"], str))
+        and all(isinstance(value[key], list) for key in ("steps", "claims"))
+        and all(map(_is_claim_step, value["steps"]))
+        and all(map(_is_claim, value["claims"]))
+    )
+
+
+def _is_claim_step(step: object) -> bool:
+    return (
+        isinstance(step, dict)
+        and set(step) == {"step", "tool", "sent", "result", "failed"}
+        and all(isinstance(step[key], str) for key in ("step", "tool", "sent"))
+        and (step["result"] is None or isinstance(step["result"], str))
+        and isinstance(step["failed"], bool)
+    )
+
+
+def _is_claim(claim: object) -> bool:
+    return (
+        isinstance(claim, dict)
+        and set(claim) == {"claim", "kind", "source"}
+        and isinstance(claim["claim"], str)
+        and claim["kind"] in CLAIM_KINDS
+        and isinstance(claim["source"], list)
+        and all(
+            isinstance(place, dict)
+            and set(place) == {"step", "words"}
+            and all(isinstance(text, str) for text in place.values())
+            for place in claim["source"]
+        )
+    )
 
 
 def _as_risk_tier(key: str, value: object) -> str:
@@ -465,6 +516,7 @@ _UNIT_LIST = frozenset({"rerun_scores"})
 _BOOL_LIST = frozenset({"ai_disclosure_judge", "personal_data_handling_judge"})
 _DATA_SENDS = frozenset({"data_sends"})
 _RISK_TIER = frozenset({"risk_tier"})
+_CLAIM_VERDICT = frozenset({"claim_provenance_judge"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})
 _SYSTEM_CARD = frozenset({"system_card"})
@@ -486,6 +538,7 @@ _VALIDATORS: dict[str, Callable[[str, object], object]] = {
     **dict.fromkeys(_BOOL_LIST, _as_bool_list),
     **dict.fromkeys(_DATA_SENDS, _as_data_sends),
     **dict.fromkeys(_RISK_TIER, _as_risk_tier),
+    **dict.fromkeys(_CLAIM_VERDICT, _as_claim_verdict),
     **dict.fromkeys(_GROUP_OUTCOMES, _as_group_outcomes),
     **dict.fromkeys(_WORDING_SCORES, _as_wording_scores),
     **dict.fromkeys(_SYSTEM_CARD, _as_system_card),

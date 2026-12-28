@@ -18,6 +18,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from aixeval.ingest.langfuse import outside_text
 from aixeval.ingest.trace import RETRIEVER_TYPE, Span, text_or_none, validate_spans
 from aixeval.ingest.trace_otel import (
     AGENT_NAME_ATTR,
@@ -58,21 +59,26 @@ _PROVIDER_TYPES = (
 
 
 def parse_langfuse_trace(payload: dict[str, Any]) -> list[Span]:
-    """Return the normalized spans for one Langfuse export, validated."""
+    """Return the normalized spans for one Langfuse export, validated.
+
+    The trace's own ``input`` says what the run was asked, so it comes before
+    the input of a step with no parent.
+    """
     observations = payload.get("observations")
     if not isinstance(observations, list):
         msg = "Langfuse payload has no observations list"
         raise ValueError(msg)
+    run_input = outside_text(payload.get("input"))
     replies = [item.get("output") for item in observations if _kind(item, set()) == "llm"]
     asked = set(called_names(replies))
     # A tool logged as one needs no guess, and a step around it is no second call.
     asked -= {_tool_name(item) for item in observations if _kind(item, set()) == "tool"}
-    spans = [_span(item, asked) for item in observations]
+    spans = [_span(item, run_input, asked) for item in observations]
     validate_spans(spans)
     return spans
 
 
-def _span(item: object, asked: set[str]) -> Span:
+def _span(item: object, run_input: str | None, asked: set[str]) -> Span:
     if not isinstance(item, dict):
         msg = "Langfuse observation must be an object"
         raise ValueError(msg)
@@ -90,10 +96,11 @@ def _span(item: object, asked: set[str]) -> Span:
     # kind keeps source_type=type, unchanged.
     source_type = _event_name(item) if kind == "event" else observation_type
     is_call = kind == "tool" or observation_type == RETRIEVER_TYPE
+    parent_id = text_or_none(item.get("parentObservationId"))
     return Span(
         id=span_id,
         kind=kind,
-        parent_id=text_or_none(item.get("parentObservationId")),
+        parent_id=parent_id,
         agent=_agent_name(item) if kind == "agent" else None,
         status=_STATUS_BY_LEVEL.get(level) if isinstance(level, str) else None,
         source_type=source_type if isinstance(source_type, str) else None,
@@ -107,8 +114,11 @@ def _span(item: object, asked: set[str]) -> Span:
         name=text_or_none(item.get("name")) or None,
         guardrail=observation_type == "GUARDRAIL",
         arguments=_arguments(item.get("input")) if is_call else None,
+        result=_result(item.get("output")) if is_call else None,
+        asked=(run_input if parent_id is None else None) or _given(item, kind),
         asked_tools=_asked_tools(item, kind),
         provider_calls=_provider_calls(item) if kind == "llm" else (),
+        error=text_or_none(item.get("statusMessage")) if level == "ERROR" else None,
     )
 
 
@@ -161,6 +171,7 @@ def _provider_call(item: dict[str, Any], call_id: str, part: dict[str, Any]) -> 
         input=text_or_none(given),
         arguments=_arguments(given),
         output=text_or_none(result),
+        result=_result(result),
     )
 
 
@@ -173,8 +184,23 @@ def _objects(value: object) -> Iterator[dict[str, Any]]:
         yield from _objects(part)
 
 
+def _given(item: dict[str, Any], kind: str) -> str | None:
+    """Return everything a step was given but the agent's own words.
+
+    OpenAI's Responses API repeats the agent's instructions in the output.
+    """
+    output = item.get("output")
+    instructions = output.get("instructions") if kind == "llm" and isinstance(output, dict) else None
+    return outside_text(instructions, item.get("input"))
+
+
 def _arguments(value: object) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
+
+
+def _result(value: object) -> object:
+    """Return a result that is not text. Langfuse's API turns JSON text into objects."""
+    return None if isinstance(value, str) else value
 
 
 def _agent_name(item: dict[str, Any]) -> str | None:

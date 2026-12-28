@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from aixeval.ingest.trace_taubench import extract_tool_calls_taubench
 from aixeval.judge.abstention import judge_abstention
 from aixeval.judge.ai_disclosure import judge_ai_disclosure
+from aixeval.judge.claim_provenance import judge_claim_provenance
 from aixeval.judge.config import available_providers, build_client, build_client_from_env
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
 from aixeval.judge.evidence import (
@@ -46,6 +47,7 @@ from aixeval.judge.runner import (
     collect_rerun_scores,
     run_abstention_judge,
     run_ai_disclosure_judge,
+    run_claim_provenance_judge,
     run_cross_modal_hallucination_judge,
     run_grounding_judge,
     run_pairwise_preference_judge,
@@ -110,6 +112,7 @@ __all__ = [
     "models_from_provenance",
     "judge_abstention",
     "judge_ai_disclosure",
+    "judge_claim_provenance",
     "judge_cross_modal_hallucination",
     "judge_detect_protected_attribute_signal",
     "judge_grounding",
@@ -122,6 +125,7 @@ __all__ = [
     "judge_trajectory_optimality",
     "run_abstention_judge",
     "run_ai_disclosure_judge",
+    "run_claim_provenance_judge",
     "run_cross_modal_hallucination_judge",
     "run_grounding_judge",
     "run_live_judges",

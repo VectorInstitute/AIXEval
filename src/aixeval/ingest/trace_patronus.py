@@ -83,6 +83,7 @@ def _walk(raw: object, spans: list[Span]) -> None:
             asked_tools=asked_tools(attrs) if kind != "tool" else (),
             name=text_or_none(raw.get("span_name")) or None,
             guardrail=oi_kind == "GUARDRAIL",
+            error=text_or_none(raw.get("status_message")) if status_code == "Error" else None,
         )
     )
     for child in raw.get("child_spans") or []:

@@ -183,6 +183,7 @@ def evaluate(
             selected_ids=live_ids,
             client=judge,
             evidence=extract_live_grounding_evidence(payload, ingest.spans),
+            spans=ingest.spans,
         )
 
     results = score_metrics(record)

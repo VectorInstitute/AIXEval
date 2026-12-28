@@ -97,6 +97,7 @@ def test_transparency_metrics() -> None:
         "verbalized_confidence",
         "documentation_presence",
         "ai_disclosure",
+        "claim_provenance",
     )
 
 

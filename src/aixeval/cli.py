@@ -278,6 +278,7 @@ def _apply_live_judges(
         selected_ids=live_judge_ids,
         client=client,
         evidence=extract_live_grounding_evidence(payload, result.spans),
+        spans=result.spans,
     )
     for metric_id, message in errors.items():
         print(f"warning: {metric_id} live judge call failed: {message}", file=sys.stderr)
@@ -328,6 +329,7 @@ def _apply_test_retest(
             selected_ids={metric_id},
             client=client,
             evidence=extract_live_grounding_evidence(payload, result.spans),
+            spans=result.spans,
         )
         if metric_id in errors:
             return updated, {"status": "failed"}

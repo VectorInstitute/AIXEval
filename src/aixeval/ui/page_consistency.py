@@ -57,6 +57,7 @@ def _run_consistency_check(scenario_ids: list[str], metric_id: str, reruns: int)
                 selected_ids={metric_id},
                 client=client,
                 evidence=extract_live_grounding_evidence(read_trace_payload(scenario), result.spans),
+                spans=result.spans,
             )
             if metric_id in errors:
                 raw_scores.append(f"error: {errors[metric_id]}")

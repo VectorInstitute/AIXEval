@@ -603,6 +603,25 @@ METRIC_SOURCES: dict[str, MetricSource] = {
         "arXiv:2603.04902). What tools return is not checked. Placed under governance: GDPR Art. 5(1)(b), "
         "purpose limitation, and 5(2), accountability. Evidence about one run, not proof of compliance.",
     },
+    "claim_provenance": {
+        "kind": "policy",
+        "citation": "Formula: Gao et al., RARR: Researching and Revising What Language Models Say, Using "
+        "Language Models, ACL 2023 (arXiv:2210.08726), Eq. 1, Attr_AIS: the share of an answer that is "
+        "attributed to evidence found afterwards. One claim per fact: Min et al., FActScore, EMNLP 2023 "
+        "(arXiv:2305.14251). Leaving out what a system says about itself: Liu, Zhang and Liang, Evaluating "
+        "Verifiability in Generative Search Engines, Findings of EMNLP 2023 (arXiv:2304.09848). All "
+        "definitions checked in the papers.",
+        "note": "Tagged policy because using the run's own log as the evidence, counting actions as claims, "
+        "checking the quotes by code, and the cutoffs are ours. A judge lists the claims in the answer and "
+        "copies the supporting words from a step or the request; code then checks that the step exists, the "
+        "words are there, an action did not fail and the words are not the agent's own; raw_score = traced "
+        "/ all claims, higher-is-better, shared apply_grade() cutoffs. Traced is not the same as true. No "
+        "verdict is N/A; no claims is N/A not_exercised; an untraced claim whose source may be missing from "
+        "the log is N/A. No hard stop: the row lists the untraced_claims. Placed under transparency: NIST "
+        "AI 600-1 (2024), MS-2.5-003, review and verify sources and citations; EU AI Act (Regulation (EU) "
+        "2024/1689), Art. 13(1), as support, since it does not ask for a source per claim. Evidence about "
+        "one run, not proof of compliance.",
+    },
 }
 
 DIMENSION_FRAME: MetricSource = {

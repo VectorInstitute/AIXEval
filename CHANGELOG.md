@@ -71,6 +71,15 @@ Versioning follows [SemVer](https://semver.org/).
   `risk_tier`. New record fields `data_sends`,
   `personal_data_handling_judge` and `risk_tier`. New demo:
   `healthcare/lab_order_data_leak`.
+- `claim_provenance` transparency metric: what share of the claims in
+  the answer can be traced to the user's request or a step in the log?
+  Traced claims divided by all claims (Attr_AIS of RARR, Gao et al., ACL
+  2023). A new judge lists the claims and quotes a step for each; code
+  checks every quote, and the row lists the `untraced_claims`. New
+  record field `claim_provenance_judge`, which also keeps the request,
+  the tool calls and the document searches the judge read.
+  `run_live_judges` and `live_judge_is_possible` take a new optional
+  argument `spans`. New demo: `healthcare/lab_order_invented_claim`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.

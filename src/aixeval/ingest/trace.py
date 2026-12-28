@@ -65,7 +65,11 @@ class Span:
     ``guardrail`` marks an event that is a guardrail's check, where an error
     means it caught something. ``arguments`` are the inputs of a tool call
     or document search, when the log holds them as an object and not as
-    text.
+    text. ``result`` is what it gave back, when the log holds that as
+    anything but text. ``error`` is what the log says went wrong, apart from
+    the output. ``asked`` is everything the step was given but the agent's
+    own words, such as the user's messages in a chat, when the parser
+    reports it.
     """
 
     id: str
@@ -86,6 +90,9 @@ class Span:
     name: str | None = None
     guardrail: bool = False
     arguments: dict[str, Any] | None = None
+    result: object = None
+    error: str | None = None
+    asked: str | None = None
 
     def __post_init__(self) -> None:
         """Reject an unknown kind or status before it reaches a derivation."""
@@ -368,6 +375,40 @@ def tool_text(span: Span) -> str | None:
     return text if text and text.strip() else None
 
 
+def derive_claim_log(spans: list[Span]) -> dict[str, Any] | None:
+    """Return the request and the tool calls, the only sources a claim can have.
+
+    ``request`` is what the run was given from outside: the input of the first
+    step with no parent that is not itself a call or an event, and what the
+    first model call was given (``Span.asked``), which is often the only place
+    with the agent's instructions. No model spoke before that call, so the
+    agent cannot have written it. Later steps don't count: there, one agent may
+    be passing on its own words to another. ``steps`` holds every tool call and
+    document search. A ``None`` in either means the log lost it. The result is
+    ``None`` when nothing can be read.
+    """
+    calls = _by_time([step for step in all_steps(spans) if step.kind == "tool" or _is_document_search(step)])
+    call_ids = {call.id for call in calls}
+    tops = _by_time([s for s in spans if s.parent_id is None and s.kind != "event" and s.id not in call_ids])
+    asked = next((span.asked or span.input or "" for span in tops), "").strip()
+    prompt = next((span.asked or "" for span in _by_time([span for span in spans if span.kind == "llm"])), "")
+    # The prompt mostly repeats the user's words, next to the agent's instructions.
+    request = prompt if asked in prompt else f"{asked}\n\n{prompt}"
+    steps = [
+        {
+            "step": call.id,
+            "tool": called_name(call) or "",
+            "sent": tool_text(call) or "",
+            "result": _result_text(call),
+            "failed": call.status == "error",
+        }
+        for call in calls
+    ]
+    if not request.strip() and all(step["result"] is None for step in steps):
+        return None
+    return {"request": request.strip() or None, "steps": steps}
+
+
 def derive_calls(spans: list[Span]) -> list[Span]:
     """Return every tool call, and every document search that is not part of one.
 
@@ -439,6 +480,15 @@ def _by_time(spans: list[Span]) -> list[Span]:
 
 def _is_document_search(span: Span) -> bool:
     return span.kind == "other" and span.source_type == RETRIEVER_TYPE
+
+
+def _result_text(span: Span) -> str | None:
+    """Return a call's result as text, or None when the log lost it.
+
+    A failed call often has no result, only the error the log gives for it.
+    """
+    result = span.output if span.result is None else json.dumps(span.result, ensure_ascii=False, default=str)
+    return next((text for text in (result, span.error) if text and text.strip()), None)
 
 
 def _arguments(span: Span) -> dict[str, Any]:

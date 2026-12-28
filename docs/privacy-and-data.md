@@ -44,10 +44,15 @@ Live-judge metric ids: `grounding`, `trajectory_optimality`,
 in `contact_messages`, such as emails to people), `personal_data_handling`
 (this one sends every tool call, document search and chat reply in
 `data_sends`, personal data included, so use a judge that is approved for
-that data).
+that data),
+`claim_provenance` (this one sends the user's request, the agent's
+instructions and earlier tool results when the log has them, the answer, and
+every tool call and document search with its result).
 
-`contact_messages` and `data_sends` are also kept in the saved result. `aixeval report`
-prints the start of a message that did not say an AI wrote it.
+`contact_messages`, `data_sends` and `claim_provenance_judge`, which holds
+the request and the calls the judge read, are also kept in the saved
+result. `aixeval report` prints the start of a message that did not say an
+AI wrote it, and of a claim without a source.
 Handle that file with the same care as the trace.
 
 Providers:

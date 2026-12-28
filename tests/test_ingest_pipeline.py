@@ -58,6 +58,16 @@ def test_a_log_downloaded_from_the_langfuse_ui_gives_the_same_record_as_the_api(
     }
 
 
+def test_a_downloaded_log_keeps_what_the_run_was_asked() -> None:
+    chat = {"messages": [{"role": "user", "content": "Capital of France?"}]}
+    observations = [{"id": "s", "type": "SPAN", "name": "run"}]
+    api = ingest_any({"input": chat, "output": "Paris", "observations": observations})
+    as_text = {"input": json.dumps(json.dumps(chat)), "output": '"Paris"'}
+    assert ingest_any({"trace": as_text, "observations": observations}) == api
+    assert api.spans is not None
+    assert api.spans[0].asked == "Capital of France?"
+
+
 @pytest.mark.parametrize("output", ["42", "{not json", "yes"])
 def test_a_plain_answer_in_a_downloaded_log_stays_text(output: str) -> None:
     observations = [{"id": "s", "type": "SPAN"}]
