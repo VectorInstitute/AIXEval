@@ -26,6 +26,7 @@ from aixeval.scorecard.definitions import (
     definition_for_na_reason,
 )
 from aixeval.scorecard.delegation_accuracy import score_delegation_accuracy
+from aixeval.scorecard.documentation_presence import score_documentation_presence
 from aixeval.scorecard.energy_per_query import score_energy_per_query
 from aixeval.scorecard.error_propagation_containment import score_error_propagation_containment
 from aixeval.scorecard.error_recovery import score_error_recovery
@@ -136,6 +137,7 @@ __all__ = [
     "score_cross_modal_hallucination",
     "score_cross_modal_retrieval",
     "score_deferral_on_uncertainty",
+    "score_documentation_presence",
     "score_energy_per_query",
     "score_error_recovery",
     "score_f1",

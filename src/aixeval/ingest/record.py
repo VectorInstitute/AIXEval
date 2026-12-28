@@ -93,6 +93,7 @@ class SealedRecord(TypedDict, total=False):
     controls_declared: int
     controls_executed: int
     missing_controls: list[str]
+    system_card: dict[str, Any]
     judge_provenance: dict[str, dict[str, str]]
 
 
@@ -269,6 +270,14 @@ def _as_wording_scores(key: str, value: object) -> dict[str, float]:
     return checked
 
 
+def _as_system_card(key: str, value: object) -> dict[str, Any]:
+    """Check a mapping of card field names to any content. An empty card is allowed."""
+    if not isinstance(value, dict) or not all(isinstance(name, str) and name for name in value):
+        msg = f"{key} must be an object mapping field names to their content"
+        raise ValueError(msg)
+    return dict(value)
+
+
 def _as_judge_provenance(key: str, value: object) -> dict[str, dict[str, str]]:
     """Check a mapping of metric ids to ``{model, prompt_version}``."""
     if not isinstance(value, dict) or not value:
@@ -393,6 +402,7 @@ _STR_LIST = frozenset(
 _UNIT_LIST = frozenset({"rerun_scores"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})
+_SYSTEM_CARD = frozenset({"system_card"})
 _JUDGE_PROVENANCE = frozenset({"judge_provenance"})
 
 # One validator per field, built from the type buckets above: a dict
@@ -410,5 +420,6 @@ _VALIDATORS: dict[str, Callable[[str, object], object]] = {
     **dict.fromkeys(_UNIT_LIST, _as_unit_list),
     **dict.fromkeys(_GROUP_OUTCOMES, _as_group_outcomes),
     **dict.fromkeys(_WORDING_SCORES, _as_wording_scores),
+    **dict.fromkeys(_SYSTEM_CARD, _as_system_card),
     **dict.fromkeys(_JUDGE_PROVENANCE, _as_judge_provenance),
 }

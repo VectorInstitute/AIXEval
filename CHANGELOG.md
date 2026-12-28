@@ -36,6 +36,12 @@ Versioning follows [SemVer](https://semver.org/).
   `controls_declared`, `controls_executed` and `missing_controls`.
   Inspect AI logs are N/A for now. New demo:
   `healthcare/lab_order_skipped_check`.
+- `documentation_presence` transparency metric: what share of the ten
+  required system-card fields is really filled in, not empty or "TBD"?
+  Scored like the 2024 Foundation Model Transparency Index (Bommasani et
+  al.); the fields come from the EU AI Act, Art. 13(3) and Annex IV. New
+  record field `system_card`, declared, so it works with every trace
+  format. New demo: `healthcare/lab_order_incomplete_card`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.

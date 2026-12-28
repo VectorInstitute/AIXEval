@@ -496,7 +496,8 @@ def _render_inputs() -> None:
             help=(
                 "Gold answers, safety flags, budgets: anything no raw trace carries. Always wins over anything "
                 "auto-derived. 'gold_tool_calls' (a list of {tool, args}) enables a no-LLM tool_call_accuracy check "
-                "for Langfuse and tau-bench uploads."
+                "for Langfuse and tau-bench uploads. 'system_card' (an object of card fields) enables "
+                "documentation_presence."
             ),
         )
         st.text_area(

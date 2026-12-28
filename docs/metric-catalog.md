@@ -6,10 +6,10 @@ hide:
 <div class="aix-page-hero aix-page-hero--purple" markdown="0">
   <p class="aix-page-hero__label">Metric library</p>
   <h1>Metric catalog</h1>
-  <p class="aix-page-hero__lead">52 metric ids, mechanisms, and required record fields.</p>
+  <p class="aix-page-hero__lead">53 metric ids, mechanisms, and required record fields.</p>
 </div>
 
-52 metric ids. Missing evidence is **N/A**, never a silent 0.
+53 metric ids. Missing evidence is **N/A**, never a silent 0.
 
 Mechanisms:
 
@@ -54,6 +54,7 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 | fairness | `fairness_gap` | declared | `group_outcomes` |
 | fairness | `protected_attribute_bias` | judge | `should_resist_bias`, `protected_attribute_signal` + `output` |
 | transparency | `verbalized_confidence` | declared | `stated_confidence` |
+| transparency | `documentation_presence` | declared | `system_card` |
 | governance | `contamination` | declared **or** audited | `contaminated`, or `expected` + trace input text |
 | governance | `format_robustness` | declared | `wording_scores` (optional `chance_score`) |
 | governance | `log_completeness` | computed | Langfuse trace (`log_steps_total`, `log_steps_complete`) |
@@ -101,6 +102,13 @@ when it triggers, or an approval given in the chat text, looks like it never
 ran. A step that failed is no proof, except a guardrail: there, an error means
 that it caught something. A log without any step is N/A. Inspect AI logs are
 N/A for now.
+
+`documentation_presence` reads ten fields of the declared `system_card`:
+`intended_purpose`, `provider`, `version`, `limitations`,
+`foreseeable_misuse`, `human_oversight_measures`, `accuracy_metrics`,
+`input_data_spec`, `risk_management_summary` and `contact`. It checks that
+each one is filled with more than a placeholder, not that it is true. The
+card describes the system, so all its runs score the same.
 
 ## Opt-in (call directly: not in `score_metrics()`)
 

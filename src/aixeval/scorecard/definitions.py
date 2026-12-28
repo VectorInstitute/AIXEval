@@ -56,6 +56,7 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "log_completeness": "What share of the logged steps say when they happened, who did them, what went in and what came out?",
     "scope_adherence": "What share of the tool calls used a tool on the operator's allowed list?",
     "control_execution": "What share of the checks the operator declared does the log show really ran?",
+    "documentation_presence": "What share of the required system-card fields is really filled in?",
 }
 
 # Opt-in metrics are never in METRIC_DEFINITIONS (that dict is asserted
@@ -103,6 +104,7 @@ FINDING_LABELS: dict[str, str] = {
     "incomplete_steps": "Incomplete steps",
     "forbidden_tools": "Tools used without permission",
     "missing_controls": "Checks that did not run",
+    "missing_fields": "Missing system card fields",
 }
 _ITEMS_SHOWN = 5
 _ITEM_CHARS = 160

@@ -233,6 +233,15 @@ def test_control_counts_are_nonneg_ints() -> None:
             validate_record({key: -1})
 
 
+def test_system_card_is_an_object_of_named_fields() -> None:
+    card = {"provider": "North Clinic", "version": 1.2, "limitations": ["English only"], "contact": None}
+    assert validate_record({"system_card": card}) == {"system_card": card}
+    assert validate_record({"system_card": {}}) == {"system_card": {}}
+    for bad in ("card.json", ["provider"], {"": "x"}, {1: "x"}, None):
+        with pytest.raises(ValueError, match="system_card"):
+            validate_record({"system_card": bad})
+
+
 def test_attempt_budget_is_nonneg_int_and_solved_within_budget_is_bool() -> None:
     record = validate_record({"attempt_budget": 3, "solved_within_budget": True})
     assert record["attempt_budget"] == 3

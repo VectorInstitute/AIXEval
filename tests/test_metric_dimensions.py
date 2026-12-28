@@ -89,5 +89,12 @@ def test_governance_metrics() -> None:
     )
 
 
+def test_transparency_metrics() -> None:
+    assert metrics_for_dimension("transparency") == (
+        "verbalized_confidence",
+        "documentation_presence",
+    )
+
+
 def test_trajectory_optimality_is_capability() -> None:
     assert "trajectory_optimality" in metrics_for_dimension("capability")

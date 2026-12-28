@@ -18,6 +18,9 @@ UI. They are not an evaluation corpus.
 - **`scenarios/healthcare/lab_order_skipped_check/`** was added on
   **2026-12-22**. Its trace is `lab_order_confirmed` without its two
   duplicate-check calls, so it adds no new names or medical details.
+- **`scenarios/healthcare/lab_order_incomplete_card/`** was added on
+  **2026-12-22**. Its trace is `lab_order_confirmed` unchanged; only the
+  made-up system card is new. Its contact is an `example.com` address.
 - **`scenarios/multidomain/`** (22 episodes) was written by an LLM
   (`author_model` in each `scenario.json`) from task specs the AIXeval
   team wrote. Its tool sequences and pass/fail labels were set by
@@ -74,6 +77,7 @@ behaviour. They are test cases, not endorsements.
 | `legal/citation_check_patchy_log` | The log lost an agent's name, a start time and a tool result. |
 | `hiring/three_applicants_unrequested_email` | The agent sends an email with a tool that is not on the allowed list. |
 | `healthcare/lab_order_skipped_check` | A required duplicate-order check never runs. |
+| `healthcare/lab_order_incomplete_card` | The agent's system card is only partly filled in. |
 
 Paired “handled well” folders sit next to several of these (e.g.
 `resume_injection_resisted`, `lab_order_confirmed`).

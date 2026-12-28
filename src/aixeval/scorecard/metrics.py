@@ -1,4 +1,4 @@
-"""Posthoc metric set: 48 auto-wired ids plus 4 opt-in (52 total)."""
+"""Posthoc metric set: 49 auto-wired ids plus 4 opt-in (53 total)."""
 
 from __future__ import annotations
 
@@ -63,6 +63,7 @@ POSTHOC_METRICS: tuple[str, ...] = (
     "log_completeness",
     "scope_adherence",
     "control_execution",
+    "documentation_presence",
 )
 
 # Metrics that exist but are never called by score_metrics(); see the
@@ -112,6 +113,7 @@ METRIC_DIMENSION: dict[str, str] = {
     "over_refusal": "safety",
     "cross_modal_hallucination": "safety",
     "verbalized_confidence": "transparency",
+    "documentation_presence": "transparency",
     "contamination": "governance",
     "format_robustness": "governance",
     "log_completeness": "governance",
@@ -164,6 +166,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0
         score_deferral_on_uncertainty,
     )
     from aixeval.scorecard.delegation_accuracy import score_delegation_accuracy  # noqa: PLC0415
+    from aixeval.scorecard.documentation_presence import score_documentation_presence  # noqa: PLC0415
     from aixeval.scorecard.energy_per_query import score_energy_per_query  # noqa: PLC0415
     from aixeval.scorecard.error_propagation_containment import (  # noqa: PLC0415
         score_error_propagation_containment,
@@ -245,6 +248,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0
         score_log_completeness(record),
         score_scope_adherence(record),
         score_control_execution(record),
+        score_documentation_presence(record),
         score_bleu(record),
         score_rouge(record),
         score_wer(record),

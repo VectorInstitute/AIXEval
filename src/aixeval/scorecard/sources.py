@@ -513,6 +513,24 @@ METRIC_SOURCES: dict[str, MetricSource] = {
         "9(1) and 9(5)(b), risk measures implemented, not only planned. Evidence about one run, not proof of "
         "compliance.",
     },
+    "documentation_presence": {
+        "kind": "policy",
+        "citation": "Formula: Bommasani et al., The 2024 Foundation Model Transparency Index, Transactions on "
+        "Machine Learning Research, 12/2024 (arXiv:2407.12929): score = number of yes-or-no transparency "
+        "indicators met, out of 100; an indicator without explicit disclosure scores 0 (definition checked in "
+        "the paper). Fields: EU AI Act (Regulation (EU) 2024/1689), Art. 11(1) with Annex IV (technical "
+        "documentation) and Art. 13(3) (instructions for use).",
+        "note": "Tagged policy because the selection of ten fields, what counts as a placeholder, and the "
+        "cutoffs are ours. Declared: system_card maps field names to their content; raw_score = filled "
+        "required fields / 10, higher-is-better, shared apply_grade() cutoffs. The fields are "
+        "intended_purpose, provider, version, limitations, foreseeable_misuse, human_oversight_measures, "
+        "accuracy_metrics, input_data_spec, risk_management_summary and contact. The Act asks for more, for "
+        "example maintenance and expected lifetime (Art. 13(3)(e)). A field that only says TBD, N/A or "
+        "similar is empty; N/A with an explanation is filled, because the Act asks for some items only where "
+        "applicable. No card is N/A; an empty card is 0.0. Whether the content is true or useful is not "
+        "checked. A card describes the system, so all its runs score the same. Placed under transparency. "
+        "Evidence about one card, not proof of compliance.",
+    },
 }
 
 DIMENSION_FRAME: MetricSource = {
