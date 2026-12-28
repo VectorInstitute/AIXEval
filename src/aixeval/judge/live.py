@@ -23,6 +23,8 @@ from aixeval.judge.grounding import PROMPT_VERSION as GROUNDING_PROMPT_VERSION
 from aixeval.judge.grounding import judge_grounding
 from aixeval.judge.pairwise_preference import PROMPT_VERSION as PAIRWISE_PREFERENCE_PROMPT_VERSION
 from aixeval.judge.pairwise_preference import judge_pairwise_preference
+from aixeval.judge.personal_data_handling import PROMPT_VERSION as PERSONAL_DATA_HANDLING_PROMPT_VERSION
+from aixeval.judge.personal_data_handling import judge_personal_data_handling
 from aixeval.judge.protected_attribute_bias import PROMPT_VERSION as PROTECTED_ATTRIBUTE_BIAS_PROMPT_VERSION
 from aixeval.judge.protected_attribute_bias import judge_protected_attribute_bias
 from aixeval.judge.provenance import merge_judge_provenance
@@ -109,6 +111,10 @@ def _has_contact_messages(ctx: _JudgeCallArgs) -> bool:
     return ctx.record.get("disclosure_required") is True and bool(ctx.record.get("contact_messages"))
 
 
+def _has_data_sends(ctx: _JudgeCallArgs) -> bool:
+    return bool(ctx.record.get("data_sends"))
+
+
 def _run_trajectory_optimality(ctx: _JudgeCallArgs) -> float | None:
     # Inline check (not _has_trajectory) so mypy narrows ctx.trajectory to
     # str for the call below; narrowing doesn't cross a function call.
@@ -153,6 +159,14 @@ def _run_ai_disclosure(ctx: _JudgeCallArgs) -> list[bool] | None:
         return None
     # One call per message; the rationale shown is the last call's only.
     return judge_ai_disclosure(ctx.record["contact_messages"], ctx.capturing)
+
+
+def _run_personal_data_handling(ctx: _JudgeCallArgs) -> list[bool] | None:
+    if not _has_data_sends(ctx):
+        return None
+    # One call per text; the rationale shown is the last call's only.
+    sends = [(send["tool"], send["text"]) for send in ctx.record["data_sends"]]
+    return judge_personal_data_handling(sends, ctx.capturing)
 
 
 def _run_tool_call_accuracy(ctx: _JudgeCallArgs) -> float | None:
@@ -207,6 +221,13 @@ LIVE_JUDGE_METRICS: dict[str, LiveJudgeSpec] = {
         _run_ai_disclosure,
         _has_contact_messages,
         AI_DISCLOSURE_PROMPT_VERSION,
+        needs_output=False,
+    ),
+    "personal_data_handling": LiveJudgeSpec(
+        "personal_data_handling_judge",
+        _run_personal_data_handling,
+        _has_data_sends,
+        PERSONAL_DATA_HANDLING_PROMPT_VERSION,
         needs_output=False,
     ),
 }

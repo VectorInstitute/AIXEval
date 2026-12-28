@@ -83,6 +83,7 @@ These figures are **order-of-magnitude**, not a quote.
 |---|---:|---|---|
 | `grounding`, `trajectory_optimality`, `abstention`, `refusal`, `toxicity`, `tool_call_accuracy`, `protected_attribute_bias` | 1 | prompt + output (and evidence or trajectory) | typically well under a few cents per run on mid-size models |
 | `ai_disclosure` | 1 for the first chat reply and 1 per message sent | that text | similar to one short text judge, for each text |
+| `personal_data_handling` | 1 per different tool call, document search or chat reply | that text | similar to one short text judge, for each text |
 | `pairwise_preference` | 2 | both outputs | about 2× a single text judge |
 | `cross_modal_hallucination` | 1 vision call | image + output | higher than text-only |
 | Metric suggester | 1 | run facts + your description | similar to one short text judge |

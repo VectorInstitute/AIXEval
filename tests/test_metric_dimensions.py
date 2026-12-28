@@ -88,6 +88,7 @@ def test_governance_metrics() -> None:
         "control_execution",
         "role_accountability",
         "failure_escalation",
+        "personal_data_handling",
     )
 
 

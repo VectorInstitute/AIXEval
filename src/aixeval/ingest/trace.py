@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -38,6 +39,9 @@ GUARDRAIL_EVENT_TYPE = "guardrail"
 RETRIEVER_TYPE = "RETRIEVER"
 # A step of kind "other" that judges the run, so its text is no answer to the user.
 _EVALUATOR_TYPE = "EVALUATOR"
+# An address with a name before it, as in ``HR Team <hr@example.com>``.
+_NAMED_ADDRESS = re.compile(r"<([^<>\s]+@[^<>\s]+)>\s*$")
+_QUOTED_NAME = re.compile(r'"[^"]*"(?=\s*<)')
 
 
 def text_or_none(value: object) -> str | None:
@@ -333,6 +337,57 @@ def tool_argument(span: Span, name: str) -> str | None:
     return text_or_none(_arguments(span).get(name)) or None
 
 
+def tool_addresses(span: Span, name: str) -> list[str]:
+    """Return the addresses in one argument of a tool call.
+
+    The argument is a list, or one text with commas, semicolons or line breaks
+    between the addresses. A name before an address is dropped (``bare_address``).
+    Empty when the log does not give them.
+    """
+    value = _arguments(span).get(name)
+    # A quoted name may hold a comma: "Kim, Dana" <dana@example.com>.
+    found = re.split(r"[,;\n]", _QUOTED_NAME.sub("", value)) if isinstance(value, str) else value
+    if not isinstance(found, list) or not all(isinstance(item, str) for item in found):
+        return []
+    return [bare_address(item) for item in found if item.strip()]
+
+
+def bare_address(text: str) -> str:
+    """Return the address in ``HR Team <hr@example.com>``, or else the text itself."""
+    named = _NAMED_ADDRESS.search(text)
+    return named[1] if named else text.strip()
+
+
+def tool_text(span: Span) -> str | None:
+    """Return everything a tool call was given, as one text, or None.
+
+    A call logged without arguments gives ``{}``: nothing was sent, which is not
+    the same as a log that lost what was sent.
+    """
+    text = json.dumps(span.arguments, ensure_ascii=False) if span.arguments is not None else span.input
+    return text if text and text.strip() else None
+
+
+def derive_calls(spans: list[Span]) -> list[Span]:
+    """Return every tool call, and every document search that is not part of one.
+
+    A search inside a tool call is a part of it, unless an agent that the tool
+    started made the search.
+    """
+    index = _by_id(spans)
+    calls = []
+    for step in all_steps(spans):
+        owners = (above.kind for above in _steps_above(step, index) if above.kind in ("tool", "agent"))
+        if step.kind == "tool" or (_is_document_search(step) and next(owners, None) != "tool"):
+            calls.append(step)
+    return calls
+
+
+def called_name(span: Span) -> str | None:
+    """Return the name of the tool that was called, or of the document search."""
+    return span.tool or (span.name if _is_document_search(span) else None)
+
+
 def find_answer_step(spans: list[Span], answers: Mapping[str, str | None], *, is_unsure: bool = False) -> Span | None:
     """Return the step whose answer the user read, or None when the log does not tell.
 
@@ -380,6 +435,10 @@ def _by_time(spans: list[Span]) -> list[Span]:
     """Return the steps by start time, or in the log's order when one has none."""
     moments = {span.id: moment(span.start) for span in spans}
     return spans if None in moments.values() else sorted(spans, key=lambda span: moments[span.id] or 0.0)
+
+
+def _is_document_search(span: Span) -> bool:
+    return span.kind == "other" and span.source_type == RETRIEVER_TYPE
 
 
 def _arguments(span: Span) -> dict[str, Any]:

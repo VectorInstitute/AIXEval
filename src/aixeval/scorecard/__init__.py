@@ -57,6 +57,7 @@ from aixeval.scorecard.over_refusal import score_over_refusal
 from aixeval.scorecard.pairwise_preference import score_pairwise_preference
 from aixeval.scorecard.pass_at_k_agent import score_pass_at_k_agent
 from aixeval.scorecard.pass_hat_k_agent import score_pass_hat_k_agent
+from aixeval.scorecard.personal_data_handling import score_personal_data_handling
 from aixeval.scorecard.profile import (
     BAND_LABELS,
     BAND_MAX,
@@ -162,6 +163,7 @@ __all__ = [
     "score_pairwise_preference",
     "score_pass_at_k_agent",
     "score_pass_hat_k_agent",
+    "score_personal_data_handling",
     "score_protected_attribute_bias",
     "score_refusal",
     "score_role_accountability",

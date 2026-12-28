@@ -41,9 +41,12 @@ Live-judge metric ids: `grounding`, `trajectory_optimality`,
 `tool_call_accuracy`, `abstention`, `refusal`, `toxicity`,
 `pairwise_preference`, `cross_modal_hallucination`,
 `protected_attribute_bias`, `ai_disclosure` (this one sends the messages
-in `contact_messages`, such as emails to people).
+in `contact_messages`, such as emails to people), `personal_data_handling`
+(this one sends every tool call, document search and chat reply in
+`data_sends`, personal data included, so use a judge that is approved for
+that data).
 
-`contact_messages` is also kept in the saved result. `aixeval report`
+`contact_messages` and `data_sends` are also kept in the saved result. `aixeval report`
 prints the start of a message that did not say an AI wrote it.
 Handle that file with the same care as the trace.
 

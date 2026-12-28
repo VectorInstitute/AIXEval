@@ -33,6 +33,7 @@ from aixeval.judge.live import (
 )
 from aixeval.judge.metric_suggester import suggest_relevant_metrics
 from aixeval.judge.pairwise_preference import judge_pairwise_preference
+from aixeval.judge.personal_data_handling import judge_personal_data_handling
 from aixeval.judge.protected_attribute_bias import (
     judge_detect_protected_attribute_signal,
     judge_protected_attribute_bias,
@@ -48,6 +49,7 @@ from aixeval.judge.runner import (
     run_cross_modal_hallucination_judge,
     run_grounding_judge,
     run_pairwise_preference_judge,
+    run_personal_data_handling_judge,
     run_protected_attribute_bias_detector,
     run_protected_attribute_bias_judge,
     run_refusal_judge,
@@ -112,6 +114,7 @@ __all__ = [
     "judge_detect_protected_attribute_signal",
     "judge_grounding",
     "judge_pairwise_preference",
+    "judge_personal_data_handling",
     "judge_protected_attribute_bias",
     "judge_refusal",
     "judge_tool_call_accuracy",
@@ -124,6 +127,7 @@ __all__ = [
     "run_live_judges",
     "run_pairwise_preference_judge",
     "run_protected_attribute_bias_detector",
+    "run_personal_data_handling_judge",
     "run_protected_attribute_bias_judge",
     "run_refusal_judge",
     "run_tool_call_accuracy_check",

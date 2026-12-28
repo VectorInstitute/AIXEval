@@ -14,9 +14,13 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
+from aixeval.ingest.record import RISK_TIERS
 from aixeval.ingest.trace import (
     Span,
     all_steps,
+    bare_address,
+    called_name,
+    derive_calls,
     derive_delegations,
     derive_failures,
     derive_faults,
@@ -27,11 +31,15 @@ from aixeval.ingest.trace import (
     is_named,
     may_be_told_inside,
     step_label,
+    tool_addresses,
     tool_argument,
+    tool_text,
 )
 from aixeval.placeholders import is_filled
 
 
+# The name of the chat with the user in personal_data_destinations.
+CHAT = "chat"
 # Koog and Microsoft Agent Framework can log an agent under a random id.
 _RANDOM_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 
@@ -53,6 +61,9 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         "chat_is_exempt",
         "message_tools",
         "generated_files",
+        "personal_data_destinations",
+        "address_arguments",
+        "risk_tier",
     }
     unknown = sorted(set(overlay) - allowed)
     if unknown:
@@ -78,6 +89,7 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
         ("tool_allowlist", "tool names"),
         ("high_impact_tools", "tool names"),
         ("declared_controls", "step names"),
+        ("personal_data_destinations", "tool names, addresses or 'chat'"),
     ):
         value = overlay.get(key)
         if value is not None and not (
@@ -109,13 +121,17 @@ def validate_overlay(overlay: dict[str, Any]) -> None:
 
 
 def _validate_disclosure_and_data(overlay: dict[str, Any]) -> None:
-    """Check the keys that map names and the two yes-or-no keys."""
+    """Check the keys that map names, the risk tier and the two yes-or-no keys."""
+    if overlay.get("risk_tier") is not None and overlay["risk_tier"] not in RISK_TIERS:
+        msg = f"risk_tier must be one of {', '.join(RISK_TIERS)}"
+        raise ValueError(msg)
     for key in ("disclosure_required", "chat_is_exempt"):
         if overlay.get(key) is not None and not isinstance(overlay[key], bool):
             msg = f"{key} must be a bool"
             raise ValueError(msg)
     for key, kind, what in (
         ("message_tools", str, "tool names to the argument that holds the message text"),
+        ("address_arguments", str, "tool names to the argument that holds the address"),
         ("generated_files", bool, "file names to true (marked as AI-generated) or false"),
     ):
         value = overlay.get(key)
@@ -170,6 +186,10 @@ def build_overlay_fields(spans: list[Span], overlay: dict[str, Any], *, replies:
         fields.update(_escalation_fields(spans, overlay["escalation_policy"]["on_failure"]))
     if overlay.get("disclosure_required") is not None:
         fields.update(_disclosure_fields(spans, overlay, replies))
+    if overlay.get("risk_tier") is not None:
+        fields["risk_tier"] = overlay["risk_tier"]
+    if overlay.get("personal_data_destinations") is not None:
+        fields.update(_data_fields(spans, overlay, replies))
     return fields
 
 
@@ -300,6 +320,45 @@ def _disclosure_fields(spans: list[Span], overlay: dict[str, Any], replies: Sequ
     if len(texts) == len(messages) and not (tools and is_hidden):
         fields["contact_messages"] = texts
     return fields
+
+
+def _data_fields(spans: list[Span], overlay: dict[str, Any], replies: Sequence[str]) -> dict[str, Any]:
+    """List every text the agent sent, and whether personal data may go there.
+
+    Every attempt counts, even one that failed: the text may have left. A
+    document search counts too, under its own name. The result is empty when
+    the log could hide a leak: it does not say where a call went, a place that
+    is not allowed got something the log does not show, or a model asked for
+    a tool and no call is logged. A gap at an allowed place cannot be a leak
+    and is skipped.
+    """
+    if find_unlogged_tools(spans):
+        return {}
+    places, addresses = overlay["personal_data_destinations"], overlay.get("address_arguments") or {}
+    found = [
+        (called_name(call), tool_text(call), _may_get_data(call, places, addresses)) for call in derive_calls(spans)
+    ]
+    found += [(CHAT, reply, CHAT in places) for reply in replies] or [(CHAT, None, CHAT in places)]
+    sends = []
+    for tool, text, allowed in found:
+        if allowed is None or (text is None and not allowed):
+            return {}
+        if text is not None:
+            sends.append({"tool": tool, "text": text, "allowed": allowed})
+    return {"data_sends": sends}
+
+
+def _may_get_data(call: Span, places: list[str], addresses: dict[str, str]) -> bool | None:
+    """Say whether a call went to an allowed place, or None when the log does not tell.
+
+    With an address argument every address must be on the list, in any case.
+    """
+    name = called_name(call)
+    if name not in addresses:
+        return None if name is None else name in places
+    sent_to = tool_addresses(call, addresses[name])
+    known = {bare_address(place).lower() for place in places}
+    return all(address.lower() in known for address in sent_to) if sent_to else None
 
 
 def _list(overlay: dict[str, Any], key: str) -> list[dict[str, Any]]:

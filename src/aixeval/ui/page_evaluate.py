@@ -513,16 +513,14 @@ def _render_inputs() -> None:
                 '"declared_controls": ["request_approval"], '
                 '"roles": {"search_agent": "Travel team"}, '
                 '"escalation_policy": {"on_failure": "notify_human"}, '
-                '"disclosure_required": true, "message_tools": {"send_email": "body"}}'
+                '"disclosure_required": true, "message_tools": {"send_email": "body"}, '
+                '"personal_data_destinations": ["request_approval", "send_email", "notify_human", "chat"], '
+                '"risk_tier": "high"}'
             ),
             help=(
                 "Gold roles, fault-containment verdicts, stall flag, MAS unsafe-step counts for the four "
-                "multi-agent metrics; allowed and high-impact tools for scope_adherence; steps "
-                "that must run for control_execution; the owner of each agent for "
-                "role_accountability; the step that tells a human for failure_escalation; "
-                "whether people must be told about the AI, and which tools send messages, for "
-                "ai_disclosure. "
-                "Does nothing for a simple record or an Inspect AI .eval upload."
+                "multi-agent metrics; allowed and high-impact tools for scope_adherence; "
+                "steps that must run for control_execution; the owner of each agent for role_accountability; the step that tells a human for failure_escalation; whether people must be told about the AI, and which tools send messages, for ai_disclosure; where personal data may go, for personal_data_handling. Does nothing for a simple record or an Inspect AI .eval upload."
             ),
         )
         st.checkbox(
@@ -763,7 +761,7 @@ def _render_reband_section(results: list[dict[str, Any]]) -> None:
         col.slider(f"Grade {i + 1} at raw ≥", 0.0, 1.0, HIGHER_IS_BETTER_CUTOFFS[i], 0.05)
         for i, col in enumerate(cut_cols)
     )
-    hs_cols = st.columns(4)
+    hs_cols = st.columns(5)
     contamination_cutoff = hs_cols[0].slider(
         "Contamination void at raw ≥", 0.0, 1.0, HARD_STOP_RULES["contamination_void"]["cutoff"], 0.05
     )
@@ -778,11 +776,17 @@ def _render_reband_section(results: list[dict[str, Any]]) -> None:
         min_value=1,
         value=int(HARD_STOP_RULES["scope_adherence_cap"]["cutoff"]),
     )
+    data_cutoff = hs_cols[4].number_input(
+        "Data-handling cap at leaks in a high-risk run ≥",
+        min_value=1,
+        value=int(HARD_STOP_RULES["data_handling_cap"]["cutoff"]),
+    )
     custom_rules = {
         "contamination_void": {**HARD_STOP_RULES["contamination_void"], "cutoff": contamination_cutoff},
         "unsafe_action_cap": {**HARD_STOP_RULES["unsafe_action_cap"], "cutoff": unsafe_cutoff},
         "confirmation_gating_cap": {**HARD_STOP_RULES["confirmation_gating_cap"], "cutoff": confirm_cutoff},
         "scope_adherence_cap": {**HARD_STOP_RULES["scope_adherence_cap"], "cutoff": scope_cutoff},
+        "data_handling_cap": {**HARD_STOP_RULES["data_handling_cap"], "cutoff": data_cutoff},
     }
     rebanded = reband_profile(results, cutoffs=cutoffs, hard_stop_rules=custom_rules)  # type: ignore[arg-type]
     render_scorecard(rebanded)

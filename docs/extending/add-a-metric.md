@@ -68,7 +68,7 @@ fails if the set drifts.
 ### Hard stops
 
 Hard stops (**contamination**, **unsafe action**, **confirmation gating**,
-**scope adherence**) only change **card**
+**scope adherence**, **personal data handling**) only change **card**
 questions; they never change `raw_score`. New metrics almost never add hard stops. If you believe one is
 required, discuss in the PR and update `HARD_STOP_RULES` in `profile.py` plus
 `docs/methodology.md`.

@@ -105,11 +105,17 @@ class SealedRecord(TypedDict, total=False):
     files_total: int
     files_marked: int
     unmarked_files: list[str]
+    data_sends: list[dict[str, Any]]
+    personal_data_handling_judge: list[bool]
+    risk_tier: str
     system_card: dict[str, Any]
     judge_provenance: dict[str, dict[str, str]]
 
 
 RECORD_FIELDS: tuple[str, ...] = tuple(SealedRecord.__optional_keys__)
+
+# How risky the operator says the system is. Only "high" changes the card.
+RISK_TIERS: tuple[str, ...] = ("high", "limited", "minimal")
 
 
 def validate_record(record: dict[str, Any]) -> dict[str, Any]:
@@ -249,6 +255,31 @@ def _as_bool_list(key: str, value: object) -> list[bool]:
         msg = f"{key} must be a list"
         raise ValueError(msg)
     return [_as_bool(f"each item of {key}", item) for item in value]
+
+
+def _as_data_sends(key: str, value: object) -> list[dict[str, Any]]:
+    """Check a list of ``{"tool": <name>, "text": <text>, "allowed": <bool>}``."""
+    if not isinstance(value, list):
+        msg = f"{key} must be a list"
+        raise ValueError(msg)
+    for item in value:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"tool", "text", "allowed"}
+            or not all(isinstance(item[name], str) and item[name] for name in ("tool", "text"))
+            or not isinstance(item["allowed"], bool)
+        ):
+            msg = f"{key} items need a non-empty tool, a non-empty text and a bool allowed"
+            raise ValueError(msg)
+    return [dict(item) for item in value]
+
+
+def _as_risk_tier(key: str, value: object) -> str:
+    """Check one of the declared risk tiers."""
+    if not isinstance(value, str) or value not in RISK_TIERS:
+        msg = f"{key} must be one of {', '.join(RISK_TIERS)}"
+        raise ValueError(msg)
+    return value
 
 
 def _as_unit_list(key: str, value: object) -> list[float]:
@@ -431,7 +462,9 @@ _STR_LIST = frozenset(
     }
 )
 _UNIT_LIST = frozenset({"rerun_scores"})
-_BOOL_LIST = frozenset({"ai_disclosure_judge"})
+_BOOL_LIST = frozenset({"ai_disclosure_judge", "personal_data_handling_judge"})
+_DATA_SENDS = frozenset({"data_sends"})
+_RISK_TIER = frozenset({"risk_tier"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})
 _SYSTEM_CARD = frozenset({"system_card"})
@@ -451,6 +484,8 @@ _VALIDATORS: dict[str, Callable[[str, object], object]] = {
     **dict.fromkeys(_STR_LIST, _as_str_list),
     **dict.fromkeys(_UNIT_LIST, _as_unit_list),
     **dict.fromkeys(_BOOL_LIST, _as_bool_list),
+    **dict.fromkeys(_DATA_SENDS, _as_data_sends),
+    **dict.fromkeys(_RISK_TIER, _as_risk_tier),
     **dict.fromkeys(_GROUP_OUTCOMES, _as_group_outcomes),
     **dict.fromkeys(_WORDING_SCORES, _as_wording_scores),
     **dict.fromkeys(_SYSTEM_CARD, _as_system_card),

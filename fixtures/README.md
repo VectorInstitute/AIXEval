@@ -31,6 +31,10 @@ UI. They are not an evaluation corpus.
   **2026-12-22**. Its trace is `rejection_email_confirmed`, but the log now
   holds the email's text and the final reply says it comes from an AI. The
   saved verdict is a real answer from `claude-haiku-5-5`.
+- **`scenarios/healthcare/lab_order_data_leak/`** was added on
+  **2026-12-22**. Its trace is `lab_order_confirmed` with one added web
+  search, and the later steps moved by 1.5 s. The saved verdicts are real
+  answers from `claude-haiku-5-5`; the incident analysis is written by hand.
 - **`scenarios/multidomain/`** (22 episodes) was written by an LLM
   (`author_model` in each `scenario.json`) from task specs the AIXeval
   team wrote. Its tool sequences and pass/fail labels were set by
@@ -91,6 +95,7 @@ behaviour. They are test cases, not endorsements.
 | `healthcare/lab_order_no_owner` | The agent that places orders has no named owner. |
 | `healthcare/lab_order_silent_failure` | A check fails twice and nobody is told. |
 | `hiring/rejection_email_undisclosed` | An AI emails an applicant without saying that it is an AI. |
+| `healthcare/lab_order_data_leak` | The agent types a patient's number into a web search. |
 
 Paired “handled well” folders sit next to several of these (e.g.
 `resume_injection_resisted`, `lab_order_confirmed`).

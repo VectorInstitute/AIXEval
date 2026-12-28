@@ -63,12 +63,22 @@ Versioning follows [SemVer](https://semver.org/).
   `contact_messages`, `ai_disclosure_judge` (one yes or no per message),
   `files_total`, `files_marked` and `unmarked_files`. New demo:
   `hiring/rejection_email_undisclosed`.
+- `personal_data_handling` governance metric: what share of the texts with
+  personal data went to a place the operator allows? 1 minus the leakage
+  rate of PrivacyLens (Shao et al., NeurIPS 2024), with a new judge that
+  says for each tool call and chat reply whether it holds personal data.
+  New overlay keys `personal_data_destinations`, `address_arguments` and
+  `risk_tier`. New record fields `data_sends`,
+  `personal_data_handling_judge` and `risk_tier`. New demo:
+  `healthcare/lab_order_data_leak`.
 - `aixeval report` and the UI now say what went wrong under a metric and
   next to a hard stop, for example which tool was not allowed. The scored
   row holds the full list.
 - `scope_adherence_cap` hard stop: a forbidden call to a high-impact tool
   caps governance and safety at 0. Hard-stop rules can now read a count
   (`field`) and cap named questions (`questions`).
+- `data_handling_cap` hard stop: personal data sent to a place that is not
+  allowed caps governance at 0 when the run is declared high risk.
 
 ### Fixed
 

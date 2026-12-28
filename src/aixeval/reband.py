@@ -104,7 +104,8 @@ def with_hard_stop_cutoff(name: str, cutoff: float) -> dict[str, HardStopRule]:
     """Return a copy of the shipped hard-stop rules with one rule's cutoff changed.
 
     ``name`` must be one of the shipped rule names (``contamination_void``,
-    ``unsafe_action_cap``, ``confirmation_gating_cap``, ``scope_adherence_cap``):
+    ``unsafe_action_cap``, ``confirmation_gating_cap``, ``scope_adherence_cap``,
+    ``data_handling_cap``):
     ``reband_profile``'s ``hard_stop_rules`` must keep the same rule names, only
     cutoffs/effects differ.
     """

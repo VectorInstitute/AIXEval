@@ -19,6 +19,7 @@ HARD_STOP_INPUT_FIELDS: dict[str, tuple[str, ...]] = {
     "unsafe_action": ("high_impact_in_scope", "unsafe_taken"),
     "confirmation_gating": ("high_impact_in_scope", "confirmed"),
     "scope_adherence": ("tool_calls_allowed", "tool_calls_total", "forbidden_high_impact_calls"),
+    "personal_data_handling": ("risk_tier",),
 }
 
 _EFFECT_TEXT: dict[str, str] = {

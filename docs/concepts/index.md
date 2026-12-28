@@ -19,7 +19,7 @@ They are aimed at evaluators and tech leads, not only Python contributors.
 2. **Score**: run metrics from the catalog; missing evidence is **N/A**, not a silent 0.
 3. **Card**: roll metric grades into eight questions (0–4 each), then apply
    declared **hard stops** (contamination, unsafe action, confirmation gating,
-   scope adherence).
+   scope adherence, personal data handling).
 
 The toolkit never rewrites a raw metric score when a hard stop fires; it
 only caps or voids card questions per policy.
