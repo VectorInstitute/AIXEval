@@ -84,6 +84,12 @@ def test_one_missing_field_makes_the_step_incomplete(gap: dict[str, Any]) -> Non
     assert _complete(_run(tool=gap)) == 3
 
 
+@pytest.mark.parametrize("start", ["not-a-timestamp", "N/A", "  ", "2026-13-45T99:00:00Z"])
+def test_a_start_time_that_is_no_time_does_not_count(start: str) -> None:
+    counts = derive_log_counts(_run(tool={"name": "search", "start": start}))
+    assert counts["incomplete_steps"] == ["search (tool): no time"]
+
+
 def test_every_incomplete_step_is_named_with_what_it_lacks() -> None:
     spans = _run(tool={"name": "search", "start": None, "has_input": False}, event={"name": "note", "start": None})
     named = ["search (tool): no time, no input", "note (event): no time"]

@@ -126,13 +126,13 @@ def step_label(span: Span) -> str:
 def derive_log_counts(spans: list[Span], *, default_actor: str | None = None) -> dict[str, Any]:
     """Count the steps in the log, and how many of them are complete.
 
-    A complete step has a start time and an actor and, for ``CONTENT_KINDS``
-    and ``CONTENT_TYPES``, an input and an output. A logged error counts as the
-    output. ``default_actor`` says who ran the steps that have no agent span
-    above them. ``incomplete_steps`` names the other steps and what they lack, when
-    there are any. The result is empty when the parser does not set
-    ``has_input`` and ``has_output``: a field our parser drops is not missing
-    from the log.
+    A complete step has a start time that can be read, an actor and, for
+    ``CONTENT_KINDS`` and ``CONTENT_TYPES``, an input and an output. A
+    logged error counts as the output. ``default_actor`` says who ran the
+    steps that have no agent span above them. ``incomplete_steps`` names the
+    other steps and what they lack, when there are any. The result is empty
+    when the parser does not set ``has_input`` and ``has_output``: a field
+    our parser drops is not missing from the log.
     """
     validate_spans(spans)
     if not spans or any(span.has_input is None or span.has_output is None for span in spans):
@@ -140,7 +140,8 @@ def derive_log_counts(spans: list[Span], *, default_actor: str | None = None) ->
     index = _by_id(spans)
     incomplete = []
     for span in spans:
-        logged: dict[str, object] = {"time": span.start, "actor": _step_actor(span, index, default_actor)}
+        is_timed = moment(span.start) is not None
+        logged: dict[str, object] = {"time": is_timed, "actor": _step_actor(span, index, default_actor)}
         if span.kind in CONTENT_KINDS or span.source_type in CONTENT_TYPES:
             logged.update(input=span.has_input, output=span.has_output or span.status == "error")
         gaps = [f"no {field}" for field, value in logged.items() if not value]

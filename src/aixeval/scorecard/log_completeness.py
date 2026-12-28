@@ -22,6 +22,7 @@ score is evidence about one run's log, not proof of legal compliance.
 
 Declared policy, not from those sources:
 
+- A start time that cannot be read as a time, such as "N/A", is missing.
 - An event marker or a plain step (Langfuse types SPAN and CHAIN, often
   only a wrapper) needs only a time and an actor. So the input and output
   of a tool that was logged as a plain step are not checked.

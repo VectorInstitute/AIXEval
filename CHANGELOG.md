@@ -18,7 +18,8 @@ Versioning follows [SemVer](https://semver.org/).
   Complete steps divided by all steps (the completeness metric of Blake
   and Mangiameli, 2011). Ingest counts them from a Langfuse trace into
   the new record fields `log_steps_total` and `log_steps_complete`, and
-  names the others in `incomplete_steps`; other formats are N/A for now.
+  names the others in `incomplete_steps`; other formats are N/A for now. A
+  start time that cannot be read as a time counts as missing.
   New demo: `legal/citation_check_patchy_log`.
 - `aixeval report` and the UI show what went wrong under a metric when its
   row lists it, for example which steps are incomplete.

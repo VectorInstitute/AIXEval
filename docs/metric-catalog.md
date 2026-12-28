@@ -71,7 +71,8 @@ Rationale, citations, and edge cases: `src/aixeval/scorecard/<metric_id>.py`.
 whole steps can still score 1.0. A step outside every agent counts as done by
 the app, so it needs a trace name. A plain step (Langfuse types `SPAN` and
 `CHAIN`) needs only a time and an actor, because it is often just a wrapper,
-so a tool logged that way is not checked for input and output. Other trace
+so a tool logged that way is not checked for input and output. A start time
+that cannot be read as a time, such as `N/A`, counts as missing. Other trace
 formats are N/A for now. The row lists each incomplete step and what it lacks;
 `aixeval report` and the UI show them under the metric.
 
