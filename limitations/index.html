@@ -1705,6 +1705,24 @@ These figures are <strong>order-of-magnitude</strong>, not a quote.</p>
 <td>typically well under a few cents per run on mid-size models</td>
 </tr>
 <tr>
+<td><code>ai_disclosure</code></td>
+<td style="text-align: right;">1 for the first chat reply and 1 per message sent</td>
+<td>that text</td>
+<td>similar to one short text judge, for each text</td>
+</tr>
+<tr>
+<td><code>personal_data_handling</code></td>
+<td style="text-align: right;">1 per different tool call, document search or chat reply</td>
+<td>that text</td>
+<td>similar to one short text judge, for each text</td>
+</tr>
+<tr>
+<td><code>claim_provenance</code></td>
+<td style="text-align: right;">1</td>
+<td>the request, every tool call and document search with its result, and the answer</td>
+<td>grows with the log</td>
+</tr>
+<tr>
 <td><code>pairwise_preference</code></td>
 <td style="text-align: right;">2</td>
 <td>both outputs</td>

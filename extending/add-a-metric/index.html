@@ -1736,7 +1736,7 @@ the module is the detailed source until per-metric pages are generated.</p>
 <tr>
 <td>5</td>
 <td><code>definitions.py</code></td>
-<td>One sentence in <code>METRIC_DEFINITIONS</code> or <code>OPT_IN_METRIC_DEFINITIONS</code></td>
+<td>One sentence in <code>METRIC_DEFINITIONS</code> or <code>OPT_IN_METRIC_DEFINITIONS</code>. If the row lists what went wrong, a label in <code>FINDING_LABELS</code> so that the report and the UI show it</td>
 </tr>
 <tr>
 <td>6</td>
@@ -1780,10 +1780,10 @@ suggester; callers invoke <code>score_&lt;id&gt;(record)</code> directly.</p>
 <code>LOWER_IS_BETTER_METRICS</code>. <code>tests/test_reband.py</code> scans scorer source and
 fails if the set drifts.</p>
 <h3 id="hard-stops">Hard stops<a class="headerlink" href="#hard-stops" title="Permanent link">&para;</a></h3>
-<p>Hard stops (<strong>contamination</strong>, <strong>unsafe action</strong>, <strong>confirmation gating</strong>)
-only change <strong>card</strong> questions; they never change <code>raw_score</code>. New metrics
-almost never add hard stops. If you believe one is required, discuss in the
-PR and update <code>HARD_STOP_RULES</code> in <code>profile.py</code> plus
+<p>Hard stops (<strong>contamination</strong>, <strong>unsafe action</strong>, <strong>confirmation gating</strong>,
+<strong>scope adherence</strong>, <strong>personal data handling</strong>) only change <strong>card</strong>
+questions; they never change <code>raw_score</code>. New metrics almost never add hard stops. If you believe one is
+required, discuss in the PR and update <code>HARD_STOP_RULES</code> in <code>profile.py</code> plus
 <code>docs/methodology.md</code>.</p>
 <h2 id="tests-that-guard-the-catalog">Tests that guard the catalog<a class="headerlink" href="#tests-that-guard-the-catalog" title="Permanent link">&para;</a></h2>
 <p>These tests fail when registries drift:</p>

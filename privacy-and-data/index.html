@@ -1621,7 +1621,19 @@ metric (or the metric suggester) <strong>and</strong> you actually run it.</p>
 <p>Live-judge metric ids: <code>grounding</code>, <code>trajectory_optimality</code>,
 <code>tool_call_accuracy</code>, <code>abstention</code>, <code>refusal</code>, <code>toxicity</code>,
 <code>pairwise_preference</code>, <code>cross_modal_hallucination</code>,
-<code>protected_attribute_bias</code>.</p>
+<code>protected_attribute_bias</code>, <code>ai_disclosure</code> (this one sends the messages
+in <code>contact_messages</code>, such as emails to people), <code>personal_data_handling</code>
+(this one sends every tool call, document search and chat reply in
+<code>data_sends</code>, personal data included, so use a judge that is approved for
+that data),
+<code>claim_provenance</code> (this one sends the user's request, the agent's
+instructions and earlier tool results when the log has them, the answer, and
+every tool call and document search with its result).</p>
+<p><code>contact_messages</code>, <code>data_sends</code> and <code>claim_provenance_judge</code>, which holds
+the request and the calls the judge read, are also kept in the saved
+result. <code>aixeval report</code> prints the start of a message that did not say an
+AI wrote it, and of a claim without a source.
+Handle that file with the same care as the trace.</p>
 <p>Providers:</p>
 <ul>
 <li><code>anthropic</code>, <code>openai</code>, <code>gemini</code>: those vendors' APIs.</li>
