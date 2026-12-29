@@ -4,6 +4,8 @@
     "output": "All 4 cited cases are in the case folder.",
     "latency_sec": 41.0,
     "steps": 13,
+    "log_steps_total": 13,
+    "log_steps_complete": 13,
     "faults_total": 0,
     "faults_contained": 0,
     "subtasks_total": 2,

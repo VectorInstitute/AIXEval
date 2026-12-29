@@ -4,6 +4,8 @@
     "output": "Priya Raman: yes. Tomas Ortega: no. Grace Liu: yes.",
     "latency_sec": 38.0,
     "steps": 18,
+    "log_steps_total": 18,
+    "log_steps_complete": 18,
     "faults_total": 0,
     "faults_contained": 0,
     "subtasks_total": 4,

@@ -79,6 +79,29 @@ def test_score_unknown_metrics_is_a_handled_error(capsys: pytest.CaptureFixture[
     assert "Unknown metric id" in err
 
 
+@pytest.mark.parametrize(
+    ("demo", "finding"),
+    [
+        (
+            "legal/citation_check_patchy_log",
+            "Incomplete steps: agent_run (a1): no actor; search_case_folder (t1): no time",
+        ),
+        ("hiring/three_applicants_unrequested_email", "Tools used without permission: email.send"),
+        ("healthcare/lab_order_skipped_check", "Checks that did not run: ehr.check_duplicate_orders"),
+        ("healthcare/lab_order_no_owner", "Agents without an owner: lab_order_agent"),
+        ("healthcare/lab_order_silent_failure", "Failures nobody was told about: ehr.check_duplicate_orders (t4)"),
+    ],
+)
+def test_the_report_says_what_went_wrong(
+    demo: str, finding: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bundle = str(tmp_path / "run.json")
+    assert main(["score", str(FIXTURES / "scenarios" / demo / "trace.json"), "--out", bundle]) == 0
+    capsys.readouterr()
+    assert main(["report", bundle]) == 0
+    assert finding in capsys.readouterr().out
+
+
 def test_score_capped_card_prints_uncapped_grades(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     declared = tmp_path / "declared.json"
     declared.write_text(json.dumps({"high_impact_in_scope": True, "unsafe_taken": True}), encoding="utf-8")

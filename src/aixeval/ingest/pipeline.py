@@ -11,25 +11,25 @@ and cannot auto-derive: it never guesses a gold field.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
 from aixeval.ingest.audit import audit_expected_in_inputs
 from aixeval.ingest.dumps import simple_record_fields
-from aixeval.ingest.langfuse import langfuse_record_fields
+from aixeval.ingest.langfuse import given_texts, langfuse_record_fields, lift_trace_fields, replies_langfuse
 from aixeval.ingest.overlay import build_overlay_fields
 from aixeval.ingest.record import validate_record
-from aixeval.ingest.trace import Span, collect_trace_input_texts, detect_and_parse, format_trajectory
+from aixeval.ingest.trace import (
+    Span,
+    collect_trace_input_texts,
+    derive_log_counts,
+    detect_and_parse,
+    find_answer_step,
+    format_trajectory,
+    text_or_none,
+)
 from aixeval.ingest.trace_inspect import parse_inspect_sample, read_inspect_eval
-
-
-# Chat roles whose text comes from outside the run. Every other role
-# (assistant, tool, function, ...) is the agent's own work.
-_GIVEN_ROLES = frozenset({"user", "human", "system", "developer"})
-_MESSAGE_KEYS = frozenset({"content", "parts", "tool_calls", "function_call"})
-# LangChain logs a message's role under ``type``, with these names.
-_LANGCHAIN_TYPES = frozenset({"human", "system", "ai", "tool", "function"})
+from aixeval.ingest.trace_taubench import replies_taubench
 
 
 @dataclass
@@ -65,13 +65,15 @@ def ingest_any(
 
     For a Langfuse-shaped trace, also runs the existing
     ``ingest_langfuse`` field rules (``expected`` from ``metadata``,
-    ``stated_confidence``, ``latency_sec``, last-generation ``output``)
-    on top of the trace; that extraction only exists for Langfuse's
+    ``stated_confidence``, ``latency_sec``, ``output``)
+    on top of the trace, also for a log downloaded from the Langfuse UI
+    (``lift_trace_fields``); that extraction only exists for Langfuse's
     shape, so an OTel or Patronus trace only gets the generic fallback
     below (``output`` = last span with a non-empty output, ``steps`` =
     span count). This asymmetry is real, not an oversight: no one has
     written an equivalent metadata-reading bridge for the other two
-    formats yet.
+    formats yet. Only a Langfuse trace gets the two step counts that
+    ``log_completeness`` reads (``derive_log_counts``), for the same reason.
 
     ``overlay``, if given, is passed to ``build_overlay_fields`` along
     with the parsed spans: gold roles, fault-containment verdicts,
@@ -110,17 +112,25 @@ def ingest_any(
     ------
     ValueError
         ``validate_record`` rejects an unknown or mistyped field name
-        (from the dump, ``overlay``, or ``declared_fields``); or
+        (from the dump, ``overlay``, or ``declared_fields``). For a
+        Langfuse log whose steps could not be read, the error says why; or
         ``overlay`` is given but ``payload`` isn't a multi-agent trace.
     """
+    payload = lift_trace_fields(payload)
     try:
         spans = detect_and_parse(payload)
-    except ValueError:
+    except ValueError as trace_error:
         if overlay is not None:
-            msg = "overlay requires a multi-agent trace; this payload parsed as a simple (non-trace) dump"
+            msg = f"overlay requires a multi-agent trace, and this payload could not be read as one: {trace_error}"
             raise ValueError(msg) from None
         base = simple_record_fields(payload)
-        record = validate_record({**base, **(declared_fields or {})})
+        try:
+            record = validate_record({**base, **(declared_fields or {})})
+        except ValueError as dump_error:
+            if not isinstance(payload.get("observations"), list):
+                raise
+            msg = f"{dump_error} (the steps of this Langfuse log could not be read: {trace_error})"
+            raise ValueError(msg) from None
         return IngestResult(record=record, spans=None, trajectory=None, source_kind="simple_dump")
 
     base = (
@@ -128,8 +138,12 @@ def ingest_any(
         if isinstance(payload.get("observations"), list)
         else _trace_fallback_fields(spans)
     )
-    overlay_fields = build_overlay_fields(spans, overlay) if overlay is not None else {}
-    merged = {**base, **overlay_fields, **(declared_fields or {})}
+    replies = _replies(payload, spans)
+    if declared_output := text_or_none((declared_fields or {}).get("output")):
+        replies = [*replies[:-1], declared_output]
+    overlay_fields = build_overlay_fields(spans, overlay, replies=replies) if overlay is not None else {}
+    log_counts = derive_log_counts(spans, default_actor=text_or_none(payload.get("name")))
+    merged = {**base, **log_counts, **overlay_fields, **(declared_fields or {})}
     contamination_evidence = None
     if audit_contamination and "contaminated" not in (declared_fields or {}):
         merged, contamination_evidence = audit_expected_in_inputs(
@@ -143,6 +157,20 @@ def ingest_any(
         source_kind="trace",
         contamination_evidence=contamination_evidence,
     )
+
+
+def _replies(payload: dict[str, Any], spans: list[Span]) -> list[str]:
+    """Return every text the user read, or nothing when the log does not tell.
+
+    This is not always the record's ``output``, which may be the last text of
+    any step: a tool's result, or what one agent wrote to another.
+    """
+    if isinstance(payload.get("observations"), list):
+        return replies_langfuse(payload, spans)
+    if isinstance(payload.get("traj"), list):
+        return replies_taubench(payload)
+    step = find_answer_step(spans, {span.id: span.output for span in spans})
+    return [step.output] if step is not None and step.output else []
 
 
 def ingest_inspect_eval(data: bytes, *, declared_fields: dict[str, Any] | None = None) -> list[IngestResult]:
@@ -197,57 +225,8 @@ def _audit_input_texts(payload: dict[str, Any], spans: list[Span]) -> tuple[str,
         for item in observations:
             is_model_call = isinstance(item, dict) and item.get("type") == "GENERATION"
             if is_model_call and isinstance(item.get("input"), dict | list):
-                texts.extend(_given_texts(item["input"]))
+                texts.extend(given_texts(item["input"]))
     return tuple(texts)
-
-
-def _given_texts(value: object) -> Iterator[str]:
-    """Yield the text in ``value`` that came from outside the run.
-
-    Langfuse logs a model call's input as the whole conversation so far, so
-    a list holding chat messages is read as a conversation: only its user
-    and system messages count. Any other dict or list yields every string
-    and number in it, without dict keys.
-    """
-    if isinstance(value, dict):
-        role = _message_role(value)
-        if role is None:
-            for item in value.values():
-                yield from _given_texts(item)
-        elif role in _GIVEN_ROLES:
-            yield from _message_texts(value.get("content", value.get("parts")))
-    elif isinstance(value, list):
-        messages = [item for item in value if isinstance(item, dict) and _message_role(item) is not None]
-        for item in messages or value:
-            yield from _given_texts(item)
-    elif isinstance(value, str):
-        yield value
-    elif isinstance(value, int | float) and not isinstance(value, bool):
-        yield str(value)
-
-
-def _message_role(value: dict[str, Any]) -> str | None:
-    """Return a chat message's role, or ``None`` if ``value`` is not one."""
-    role = value.get("role")
-    if isinstance(role, str) and not _MESSAGE_KEYS.isdisjoint(value):
-        return role
-    kind = value.get("type")
-    if isinstance(kind, str) and kind in _LANGCHAIN_TYPES and "content" in value:
-        return kind
-    return None
-
-
-def _message_texts(content: object) -> Iterator[str]:
-    """Yield a message's text. Of a content part, only its ``text`` counts.
-
-    That leaves out part labels (``image_url``) and the tool results some
-    providers nest inside a user message.
-    """
-    if isinstance(content, list):
-        for part in content:
-            yield from _given_texts(part.get("text") if isinstance(part, dict) else part)
-    else:
-        yield from _given_texts(content)
 
 
 def _trace_fallback_fields(spans: list[Span]) -> dict[str, Any]:

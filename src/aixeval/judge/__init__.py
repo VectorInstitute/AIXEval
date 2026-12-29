@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Any
 
 from aixeval.ingest.trace_taubench import extract_tool_calls_taubench
 from aixeval.judge.abstention import judge_abstention
+from aixeval.judge.ai_disclosure import judge_ai_disclosure
+from aixeval.judge.claim_provenance import judge_claim_provenance
 from aixeval.judge.config import available_providers, build_client, build_client_from_env
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
 from aixeval.judge.evidence import (
@@ -32,6 +34,7 @@ from aixeval.judge.live import (
 )
 from aixeval.judge.metric_suggester import suggest_relevant_metrics
 from aixeval.judge.pairwise_preference import judge_pairwise_preference
+from aixeval.judge.personal_data_handling import judge_personal_data_handling
 from aixeval.judge.protected_attribute_bias import (
     judge_detect_protected_attribute_signal,
     judge_protected_attribute_bias,
@@ -43,9 +46,12 @@ from aixeval.judge.runner import (
     CapturingProvider,
     collect_rerun_scores,
     run_abstention_judge,
+    run_ai_disclosure_judge,
+    run_claim_provenance_judge,
     run_cross_modal_hallucination_judge,
     run_grounding_judge,
     run_pairwise_preference_judge,
+    run_personal_data_handling_judge,
     run_protected_attribute_bias_detector,
     run_protected_attribute_bias_judge,
     run_refusal_judge,
@@ -105,21 +111,27 @@ __all__ = [
     "merge_judge_provenance",
     "models_from_provenance",
     "judge_abstention",
+    "judge_ai_disclosure",
+    "judge_claim_provenance",
     "judge_cross_modal_hallucination",
     "judge_detect_protected_attribute_signal",
     "judge_grounding",
     "judge_pairwise_preference",
+    "judge_personal_data_handling",
     "judge_protected_attribute_bias",
     "judge_refusal",
     "judge_tool_call_accuracy",
     "judge_toxicity",
     "judge_trajectory_optimality",
     "run_abstention_judge",
+    "run_ai_disclosure_judge",
+    "run_claim_provenance_judge",
     "run_cross_modal_hallucination_judge",
     "run_grounding_judge",
     "run_live_judges",
     "run_pairwise_preference_judge",
     "run_protected_attribute_bias_detector",
+    "run_personal_data_handling_judge",
     "run_protected_attribute_bias_judge",
     "run_refusal_judge",
     "run_tool_call_accuracy_check",

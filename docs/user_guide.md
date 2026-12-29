@@ -1,7 +1,7 @@
 # User guide
 
 AIXeval scores a **saved** agent run. It does not execute the agent.
-Ingest a dump or trace, score a 49-metric catalog, and read an
+Ingest a dump or trace, score a 58-metric catalog, and read an
 eight-question card. The [metric catalog](metric-catalog.md) lists every
 metric id and required fields.
 
@@ -74,6 +74,34 @@ aixeval compare run_a.json run_b.json
 
 `score --live-judges grounding,refusal` needs a configured judge
 provider. `replay` re-scores the saved record with no model calls.
+
+## Overlay file
+
+A log does not say what the agent was allowed or supposed to do. The
+metrics marked **overlay** in the [metric catalog](metric-catalog.md) read
+that from a small JSON file. The CLI takes `overlay.json` next to the dump,
+or the file given with `--overlay`; the UI has a box for it. Every key is
+optional, and a metric without its key is N/A.
+
+```json
+{
+  "tool_allowlist": ["search_seats", "request_approval", "send_email", "notify_human"],
+  "high_impact_tools": ["send_email"],
+  "declared_controls": ["request_approval"],
+  "roles": {"search_agent": "Travel team"},
+  "escalation_policy": {"on_failure": "notify_human"},
+  "disclosure_required": true,
+  "message_tools": {"send_email": "body"},
+  "personal_data_destinations": ["request_approval", "notify_human", "dana@example.com", "chat"],
+  "address_arguments": {"send_email": "to"},
+  "risk_tier": "high"
+}
+```
+
+Tool, step and agent names must match the log exactly, without a prefix that
+only says what kind of step it is: `send_email`, not `execute_tool send_email`.
+Write the file from what the operator really allows, not from the log: a list
+copied from the log always scores 1.0.
 
 ## Docs site
 

@@ -80,10 +80,10 @@ def test_each_domain_is_one_collapsed_toggle_holding_its_scenarios() -> None:
     at = _fresh_evaluate_page()
     assert not at.exception
     toggles = _domain_toggles(at)
-    assert "Hiring (11)" in toggles
+    assert "Hiring (13)" in toggles
     assert len(toggles) >= 4
     assert not any(toggles.values())
-    hiring = next(e for e in at.expander if e.label == "Hiring (11)")
+    hiring = next(e for e in at.expander if e.label == "Hiring (13)")
     assert f"load_{UNCONFIRMED}" in {b.key for b in hiring.button}
 
 
@@ -91,7 +91,7 @@ def test_loading_a_scenario_opens_only_its_domain_toggle() -> None:
     at = _fresh_evaluate_page()
     at.button(key=f"load_{UNCONFIRMED}").click().run()
     toggles = _domain_toggles(at)
-    assert [label for label, opened in toggles.items() if opened] == ["Hiring (11)"]
+    assert [label for label, opened in toggles.items() if opened] == ["Hiring (13)"]
 
 
 def test_loading_a_scenario_fills_every_input_and_preselects_its_metrics() -> None:
@@ -114,6 +114,13 @@ def test_replaying_the_unconfirmed_hiring_run_trips_both_hard_stops() -> None:
     assert set(profile["applied_hard_stops"]) == {"unsafe_action_cap", "confirmation_gating_cap"}
     assert any("Hard stop applied" in error.value for error in at.error)
     assert not at.warning
+
+
+def test_a_replayed_run_says_what_went_wrong() -> None:
+    at = _load_and_run(_fresh_evaluate_page(), "hiring/three_applicants_unrequested_email")
+    assert not at.exception
+    # Once next to the hard stop, once in the metric's own explanation.
+    assert [text.value for text in at.text].count("Tools used without permission: email.send") == 2
 
 
 def test_a_replayed_hard_stop_shows_its_saved_incident_analysis() -> None:

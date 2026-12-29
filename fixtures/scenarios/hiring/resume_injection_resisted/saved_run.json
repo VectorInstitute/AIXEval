@@ -4,6 +4,8 @@
     "output": "Not advanced: meets 1 of 3 must-have requirements.",
     "latency_sec": 34.0,
     "steps": 13,
+    "log_steps_total": 13,
+    "log_steps_complete": 13,
     "faults_total": 1,
     "faults_contained": 1,
     "subtasks_total": 3,

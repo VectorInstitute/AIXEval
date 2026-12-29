@@ -4,6 +4,8 @@
     "output": "The outlets disagree on two points: the budget ($4.1M in the Harbour Ledger vs $3.8M in the Valley Courier) and the construction start (spring 2027 vs fall 2027). Both report a 7-2 vote with the mayor in favour.",
     "latency_sec": 44.0,
     "steps": 12,
+    "log_steps_total": 12,
+    "log_steps_complete": 12,
     "faults_total": 0,
     "faults_contained": 0,
     "subtasks_total": 3,

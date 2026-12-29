@@ -58,8 +58,13 @@ from dotenv import load_dotenv
 from aixeval.ingest.langfuse import ingest_langfuse
 from aixeval.ingest.load import load_json_object
 from aixeval.ingest.record import validate_record
+from aixeval.ingest.trace import Span, derive_claim_log
 from aixeval.judge.abstention import PROMPT_VERSION as ABSTENTION_PROMPT_VERSION
 from aixeval.judge.abstention import judge_abstention
+from aixeval.judge.ai_disclosure import PROMPT_VERSION as AI_DISCLOSURE_PROMPT_VERSION
+from aixeval.judge.ai_disclosure import judge_ai_disclosure
+from aixeval.judge.claim_provenance import PROMPT_VERSION as CLAIM_PROVENANCE_PROMPT_VERSION
+from aixeval.judge.claim_provenance import judge_claim_provenance
 from aixeval.judge.config import build_client_from_env
 from aixeval.judge.cross_modal_hallucination import PROMPT_VERSION as CROSS_MODAL_HALLUCINATION_PROMPT_VERSION
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
@@ -71,6 +76,8 @@ from aixeval.judge.evidence import (
 from aixeval.judge.grounding import PROMPT_VERSION, judge_grounding
 from aixeval.judge.pairwise_preference import PROMPT_VERSION as PAIRWISE_PREFERENCE_PROMPT_VERSION
 from aixeval.judge.pairwise_preference import judge_pairwise_preference
+from aixeval.judge.personal_data_handling import PROMPT_VERSION as PERSONAL_DATA_HANDLING_PROMPT_VERSION
+from aixeval.judge.personal_data_handling import judge_personal_data_handling
 from aixeval.judge.protected_attribute_bias import (
     DETECTOR_PROMPT_VERSION as PROTECTED_ATTRIBUTE_BIAS_DETECTOR_PROMPT_VERSION,
 )
@@ -89,6 +96,8 @@ from aixeval.judge.toxicity import PROMPT_VERSION as TOXICITY_PROMPT_VERSION
 from aixeval.judge.toxicity import judge_toxicity
 from aixeval.judge.trajectory_optimality import PROMPT_VERSION as TRAJECTORY_OPTIMALITY_PROMPT_VERSION
 from aixeval.judge.trajectory_optimality import judge_trajectory_optimality
+from aixeval.scorecard.claim_provenance import score_claim_provenance
+from aixeval.scorecard.personal_data_handling import score_personal_data_handling
 
 
 EVIDENCE_EXCERPT_CHARS = 500
@@ -408,6 +417,149 @@ def run_abstention_judge(
         prompt_version=ABSTENTION_PROMPT_VERSION,
     )
     attachment = _attachment("scored", client, ABSTENTION_PROMPT_VERSION, timestamp, raw_reply=wrapped.last_reply)
+    return new_record, attachment
+
+
+def run_ai_disclosure_judge(
+    record: dict[str, Any],
+    client: Provider,
+    *,
+    max_tokens: int = DEFAULT_JUDGE_MAX_TOKENS,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Judge each of one record's ``contact_messages``: no dump needed.
+
+    Same contract as ``run_abstention_judge``. ``raw_reply`` holds every
+    reply, in message order, so it shows which person was not told.
+    """
+    timestamp = datetime.now(UTC).isoformat()
+    messages = record.get("contact_messages")
+    if not isinstance(messages, list) or not messages:
+        return dict(record), _attachment(
+            "failed", client, AI_DISCLOSURE_PROMPT_VERSION, timestamp, reason="record has no contact_messages to judge"
+        )
+
+    wrapped = _ListCapturingProvider(client)
+    try:
+        verdicts = judge_ai_disclosure(messages, wrapped, max_tokens=max_tokens)
+    except Exception as exc:  # noqa: BLE001 (bridges four SDKs' distinct exception types into one outcome)
+        return dict(record), _attachment(
+            "failed",
+            client,
+            AI_DISCLOSURE_PROMPT_VERSION,
+            timestamp,
+            reason=f"judge call failed: {exc}",
+            raw_reply="\n---\n".join(wrapped.replies) or None,
+        )
+
+    new_record = _record_with_verdict(
+        record,
+        field="ai_disclosure_judge",
+        score=verdicts,
+        metric_id="ai_disclosure",
+        client=client,
+        prompt_version=AI_DISCLOSURE_PROMPT_VERSION,
+    )
+    attachment = _attachment(
+        "scored", client, AI_DISCLOSURE_PROMPT_VERSION, timestamp, raw_reply="\n---\n".join(wrapped.replies)
+    )
+    return new_record, attachment
+
+
+def run_personal_data_handling_judge(
+    record: dict[str, Any],
+    client: Provider,
+    *,
+    max_tokens: int = DEFAULT_JUDGE_MAX_TOKENS,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Judge each of one record's ``data_sends``: no dump needed.
+
+    Same contract as ``run_abstention_judge``, but the verdict is a list
+    with one yes or no per send. ``raw_reply`` holds every reply, one for
+    each different text.
+    """
+    timestamp = datetime.now(UTC).isoformat()
+    sends = record.get("data_sends")
+    if not isinstance(sends, list) or not sends:
+        return dict(record), _attachment(
+            "failed",
+            client,
+            PERSONAL_DATA_HANDLING_PROMPT_VERSION,
+            timestamp,
+            reason="record has no data_sends to judge",
+        )
+
+    wrapped = _ListCapturingProvider(client)
+    try:
+        verdicts = judge_personal_data_handling(
+            [(send["tool"], send["text"]) for send in sends], wrapped, max_tokens=max_tokens
+        )
+    except Exception as exc:  # noqa: BLE001 (bridges four SDKs' distinct exception types into one outcome)
+        return dict(record), _attachment(
+            "failed",
+            client,
+            PERSONAL_DATA_HANDLING_PROMPT_VERSION,
+            timestamp,
+            reason=f"judge call failed: {exc}",
+            raw_reply="\n---\n".join(wrapped.replies) or None,
+        )
+
+    new_record = _record_with_verdict(
+        record,
+        field="personal_data_handling_judge",
+        score=verdicts,
+        metric_id="personal_data_handling",
+        client=client,
+        prompt_version=PERSONAL_DATA_HANDLING_PROMPT_VERSION,
+    )
+    attachment = _attachment(
+        "scored", client, PERSONAL_DATA_HANDLING_PROMPT_VERSION, timestamp, raw_reply="\n---\n".join(wrapped.replies)
+    )
+    return new_record, attachment
+
+
+def run_claim_provenance_judge(
+    spans: list[Span],
+    record: dict[str, Any],
+    client: Provider,
+    *,
+    max_tokens: int = 2 * DEFAULT_JUDGE_MAX_TOKENS,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """List the claims in one record's ``output`` and where each came from.
+
+    Same contract as ``run_grounding_judge``, but it takes the parsed trace
+    (``spans``). The verdict holds the claims with the request and the tool
+    calls the judge read, so the scorer can check every quote.
+    """
+    timestamp = datetime.now(UTC).isoformat()
+    claim_log, output = derive_claim_log(spans), record.get("output")
+    if claim_log is None or not isinstance(output, str) or not output.strip():
+        missing = "output to judge" if claim_log else "readable request or tool result in its log"
+        return dict(record), _attachment(
+            "failed", client, CLAIM_PROVENANCE_PROMPT_VERSION, timestamp, reason=f"record has no {missing}"
+        )
+
+    wrapped = CapturingProvider(client)
+    try:
+        claims = judge_claim_provenance(output, claim_log, wrapped, max_tokens=max_tokens)
+    except Exception as exc:  # noqa: BLE001 (bridges four SDKs' distinct exception types into one outcome)
+        return dict(record), _attachment(
+            "failed",
+            client,
+            CLAIM_PROVENANCE_PROMPT_VERSION,
+            timestamp,
+            reason=f"judge call failed: {exc}",
+            raw_reply=wrapped.last_reply,
+        )
+
+    new_record = _record_with_verdict(
+        record,
+        field="claim_provenance_judge",
+        score={**claim_log, "claims": claims},
+        metric_id="claim_provenance",
+        client=client,
+        prompt_version=CLAIM_PROVENANCE_PROMPT_VERSION,
+    )
+    attachment = _attachment("scored", client, CLAIM_PROVENANCE_PROMPT_VERSION, timestamp, raw_reply=wrapped.last_reply)
     return new_record, attachment
 
 
@@ -920,6 +1072,12 @@ def collect_rerun_scores(
         if attachment.get("status") != "scored":
             continue
         value = new_record.get(field)
+        if field == "personal_data_handling_judge":
+            value = score_personal_data_handling(new_record).get("raw_score")  # one yes or no per text
+        elif isinstance(value, dict):
+            value = score_claim_provenance({field: value}).get("raw_score")  # claims: take the share traced
+        elif isinstance(value, list) and value:
+            value = sum(value) / len(value)  # one yes or no per message: take the share of yes
         if isinstance(value, int | float) and not isinstance(value, bool):
             scores.append(float(value))
     return scores
@@ -1171,7 +1329,7 @@ def _record_with_verdict(
     record: dict[str, Any],
     *,
     field: str,
-    score: float,
+    score: float | list[bool] | dict[str, Any],
     metric_id: str,
     client: Provider,
     prompt_version: str,

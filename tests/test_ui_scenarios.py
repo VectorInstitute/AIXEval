@@ -160,7 +160,10 @@ def test_a_shipped_scenario_replays_exactly(scenario_id: str) -> None:
     scenario = load_scenario(SHIPPED_SCENARIOS / scenario_id, root=SHIPPED_SCENARIOS)
     assert scenario.saved_record is not None
     [result] = ingest_scenario(scenario)
-    saved_without_judges = {k: v for k, v in scenario.saved_record.items() if not k.endswith("_judge")}
+    # A judge's verdict, and the note of which model gave it, are not in the log.
+    saved_without_judges = {
+        k: v for k, v in scenario.saved_record.items() if not k.endswith("_judge") and k != "judge_provenance"
+    }
     assert result.record == saved_without_judges
     assert read_trace_payload(scenario) is not None
 

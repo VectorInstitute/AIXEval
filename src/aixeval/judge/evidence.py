@@ -34,7 +34,7 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from aixeval.ingest.langfuse import collect_langfuse_input_texts
+from aixeval.ingest.langfuse import collect_langfuse_input_texts, lift_trace_fields
 
 
 def join_evidence_fields(source: dict[str, Any], field_names: Sequence[str]) -> str | None:
@@ -86,7 +86,7 @@ def extract_evidence_langfuse(payload: dict[str, Any]) -> str | None:
     str | None
         The joined input texts, or ``None`` if there were none.
     """
-    texts = collect_langfuse_input_texts(payload)
+    texts = collect_langfuse_input_texts(lift_trace_fields(payload))
     return "\n\n".join(texts) if texts else None
 
 

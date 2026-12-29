@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from math import inf
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,7 @@ from aixeval.bundle import build_run_bundle, compare_bundles, read_run_bundle, r
 from aixeval.cross_run_consistency import ProblemRuns, score_cross_run_consistency
 from aixeval.ingest.pipeline import IngestResult, ingest_any, ingest_inspect_eval
 from aixeval.reband import reband_profile, reband_results
+from aixeval.scorecard.definitions import describe_findings
 from aixeval.scorecard.hard_stops import explain_hard_stops
 from aixeval.scorecard.metrics import ALL_METRIC_IDS, score_metrics
 from aixeval.scorecard.profile import (
@@ -103,7 +105,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "Multi-agent overlay JSON (gold roles, faults, MAS step counts). "
+            "Overlay JSON (gold roles, faults, MAS step counts, allowed tools, controls, owners, escalation, disclosure, personal data). "
             "If omitted, uses overlay.json next to the dump when that file exists."
         ),
     )
@@ -276,6 +278,7 @@ def _apply_live_judges(
         selected_ids=live_judge_ids,
         client=client,
         evidence=extract_live_grounding_evidence(payload, result.spans),
+        spans=result.spans,
     )
     for metric_id, message in errors.items():
         print(f"warning: {metric_id} live judge call failed: {message}", file=sys.stderr)
@@ -326,6 +329,7 @@ def _apply_test_retest(
             selected_ids={metric_id},
             client=client,
             evidence=extract_live_grounding_evidence(payload, result.spans),
+            spans=result.spans,
         )
         if metric_id in errors:
             return updated, {"status": "failed"}
@@ -513,7 +517,7 @@ def _disabled_hard_stop_rules() -> dict[str, HardStopRule]:
     """Shipped rules with cutoffs that cannot fire, used to print an uncapped card."""
     disabled: dict[str, HardStopRule] = {}
     for name, rule in HARD_STOP_RULES.items():
-        updated: HardStopRule = {**rule, "cutoff": 2.0 if rule["compare"] == "ge" else -1.0}
+        updated: HardStopRule = {**rule, "cutoff": inf if rule["compare"] == "ge" else -inf}
         disabled[name] = updated
     return disabled
 
@@ -526,6 +530,9 @@ def _print_metric_rows(rows: list[dict[str, Any]]) -> None:
             print(
                 f"  {row['metric_id']}: {row['raw_score']:.3f} -> grade {row['grade']}/4 ({label_for_band(row['grade'])})"
             )
+            findings = describe_findings(row)
+            if findings:
+                print(f"    {findings}")
         else:
             print(f"  {row['metric_id']}: N/A ({row.get('na_reason', 'unknown')})")
 
@@ -570,6 +577,8 @@ def _print_hard_stop_explanation(rows: list[dict[str, Any]], record: dict[str, A
         if evidence:
             bits = [f"{name}={value!r}" for name, value in evidence.items()]
             print(f"    evidence: {', '.join(bits)}")
+        if stop["findings"]:
+            print(f"    {stop['findings']}")
 
 
 def _judge_models(record: dict[str, Any]) -> tuple[str, ...]:

@@ -411,6 +411,11 @@ def test_extract_live_grounding_evidence_uses_langfuse_extractor() -> None:
     assert extract_live_grounding_evidence(payload) == "root question\n\ntool result"
 
 
+def test_extract_live_grounding_evidence_reads_a_log_downloaded_from_the_langfuse_ui() -> None:
+    payload = {"trace": {"input": '"root question"'}, "observations": [{"input": "tool result"}]}
+    assert extract_live_grounding_evidence(payload) == "root question\n\ntool result"
+
+
 def test_extract_live_grounding_evidence_falls_back_to_span_inputs() -> None:
     spans = [Span(id="s1", kind="llm", input="what the agent saw", output="Paris")]
     evidence = extract_live_grounding_evidence(None, spans)

@@ -13,7 +13,7 @@ from aixeval.serve import serve
 def test_eight_dimensions() -> None:
     assert len(DIMENSIONS) == 8
     assert "capability" in DIMENSIONS
-    assert len(HARD_STOPS) == 3
+    assert len(HARD_STOPS) == 5
 
 
 @pytest.mark.parametrize(

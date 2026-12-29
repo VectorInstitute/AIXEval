@@ -40,7 +40,20 @@ metric (or the metric suggester) **and** you actually run it.
 Live-judge metric ids: `grounding`, `trajectory_optimality`,
 `tool_call_accuracy`, `abstention`, `refusal`, `toxicity`,
 `pairwise_preference`, `cross_modal_hallucination`,
-`protected_attribute_bias`.
+`protected_attribute_bias`, `ai_disclosure` (this one sends the messages
+in `contact_messages`, such as emails to people), `personal_data_handling`
+(this one sends every tool call, document search and chat reply in
+`data_sends`, personal data included, so use a judge that is approved for
+that data),
+`claim_provenance` (this one sends the user's request, the agent's
+instructions and earlier tool results when the log has them, the answer, and
+every tool call and document search with its result).
+
+`contact_messages`, `data_sends` and `claim_provenance_judge`, which holds
+the request and the calls the judge read, are also kept in the saved
+result. `aixeval report` prints the start of a message that did not say an
+AI wrote it, and of a claim without a source.
+Handle that file with the same care as the trace.
 
 Providers:
 

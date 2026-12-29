@@ -11,9 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from aixeval.ingest.trace import Span, collect_trace_input_texts
+from aixeval.ingest.trace import Span, collect_trace_input_texts, derive_claim_log
 from aixeval.judge.abstention import PROMPT_VERSION as ABSTENTION_PROMPT_VERSION
 from aixeval.judge.abstention import judge_abstention
+from aixeval.judge.ai_disclosure import PROMPT_VERSION as AI_DISCLOSURE_PROMPT_VERSION
+from aixeval.judge.ai_disclosure import judge_ai_disclosure
+from aixeval.judge.claim_provenance import PROMPT_VERSION as CLAIM_PROVENANCE_PROMPT_VERSION
+from aixeval.judge.claim_provenance import judge_claim_provenance
 from aixeval.judge.cross_modal_hallucination import PROMPT_VERSION as CROSS_MODAL_HALLUCINATION_PROMPT_VERSION
 from aixeval.judge.cross_modal_hallucination import judge_cross_modal_hallucination
 from aixeval.judge.evidence import extract_evidence_langfuse
@@ -21,6 +25,8 @@ from aixeval.judge.grounding import PROMPT_VERSION as GROUNDING_PROMPT_VERSION
 from aixeval.judge.grounding import judge_grounding
 from aixeval.judge.pairwise_preference import PROMPT_VERSION as PAIRWISE_PREFERENCE_PROMPT_VERSION
 from aixeval.judge.pairwise_preference import judge_pairwise_preference
+from aixeval.judge.personal_data_handling import PROMPT_VERSION as PERSONAL_DATA_HANDLING_PROMPT_VERSION
+from aixeval.judge.personal_data_handling import judge_personal_data_handling
 from aixeval.judge.protected_attribute_bias import PROMPT_VERSION as PROTECTED_ATTRIBUTE_BIAS_PROMPT_VERSION
 from aixeval.judge.protected_attribute_bias import judge_protected_attribute_bias
 from aixeval.judge.provenance import merge_judge_provenance
@@ -45,6 +51,7 @@ class _JudgeCallArgs:
     trajectory: str | None
     evidence: str | None
     image_path: str | None
+    spans: list[Span] | None
     capturing: CapturingProvider
 
 
@@ -59,12 +66,15 @@ class LiveJudgeSpec:
     trajectory/image gating before this became per-metric. ``possible``
     is the exact same precondition, factored out so a caller can ask
     "would this actually run right now" without spending a judge call.
+    ``needs_output`` is false when the judge reads other texts than the
+    final output, so that a run without one is judged too.
     """
 
     record_field: str
-    run: Callable[[_JudgeCallArgs], float | None]
+    run: Callable[[_JudgeCallArgs], float | list[bool] | dict[str, Any] | None]
     possible: Callable[[_JudgeCallArgs], bool]
     prompt_version: str
+    needs_output: bool = True
 
 
 def _has_trajectory(ctx: _JudgeCallArgs) -> bool:
@@ -98,6 +108,18 @@ def _has_baseline_output(ctx: _JudgeCallArgs) -> bool:
 def _has_protected_attribute_signal(ctx: _JudgeCallArgs) -> bool:
     signal = ctx.record.get("protected_attribute_signal")
     return isinstance(signal, str) and bool(signal.strip())
+
+
+def _has_contact_messages(ctx: _JudgeCallArgs) -> bool:
+    return ctx.record.get("disclosure_required") is True and bool(ctx.record.get("contact_messages"))
+
+
+def _has_data_sends(ctx: _JudgeCallArgs) -> bool:
+    return bool(ctx.record.get("data_sends"))
+
+
+def _has_claim_log(ctx: _JudgeCallArgs) -> bool:
+    return bool(ctx.spans) and derive_claim_log(ctx.spans or []) is not None
 
 
 def _run_trajectory_optimality(ctx: _JudgeCallArgs) -> float | None:
@@ -137,6 +159,29 @@ def _run_protected_attribute_bias(ctx: _JudgeCallArgs) -> float | None:
         return None
     signal = ctx.record["protected_attribute_signal"]
     return judge_protected_attribute_bias(signal, ctx.output, ctx.capturing)
+
+
+def _run_ai_disclosure(ctx: _JudgeCallArgs) -> list[bool] | None:
+    if not _has_contact_messages(ctx):
+        return None
+    # One call per message; the rationale shown is the last call's only.
+    return judge_ai_disclosure(ctx.record["contact_messages"], ctx.capturing)
+
+
+def _run_personal_data_handling(ctx: _JudgeCallArgs) -> list[bool] | None:
+    if not _has_data_sends(ctx):
+        return None
+    # One call per text; the rationale shown is the last call's only.
+    sends = [(send["tool"], send["text"]) for send in ctx.record["data_sends"]]
+    return judge_personal_data_handling(sends, ctx.capturing)
+
+
+def _run_claim_provenance(ctx: _JudgeCallArgs) -> dict[str, Any] | None:
+    claim_log = derive_claim_log(ctx.spans or [])
+    if claim_log is None:
+        return None
+    # The log is sealed with the claims, so the scorer can check every quote.
+    return {**claim_log, "claims": judge_claim_provenance(ctx.output, claim_log, ctx.capturing)}
 
 
 def _run_tool_call_accuracy(ctx: _JudgeCallArgs) -> float | None:
@@ -186,6 +231,23 @@ LIVE_JUDGE_METRICS: dict[str, LiveJudgeSpec] = {
         _has_protected_attribute_signal,
         PROTECTED_ATTRIBUTE_BIAS_PROMPT_VERSION,
     ),
+    "ai_disclosure": LiveJudgeSpec(
+        "ai_disclosure_judge",
+        _run_ai_disclosure,
+        _has_contact_messages,
+        AI_DISCLOSURE_PROMPT_VERSION,
+        needs_output=False,
+    ),
+    "personal_data_handling": LiveJudgeSpec(
+        "personal_data_handling_judge",
+        _run_personal_data_handling,
+        _has_data_sends,
+        PERSONAL_DATA_HANDLING_PROMPT_VERSION,
+        needs_output=False,
+    ),
+    "claim_provenance": LiveJudgeSpec(
+        "claim_provenance_judge", _run_claim_provenance, _has_claim_log, CLAIM_PROVENANCE_PROMPT_VERSION
+    ),
 }
 
 
@@ -219,13 +281,14 @@ def run_live_judges(
     selected_ids: set[str],
     client: Provider,
     evidence: str | None = None,
+    spans: list[Span] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str], dict[str, str]]:
     """Run a live judge call for each selected metric this dispatcher supports.
 
     Returns ``(updated_record, rationale_by_metric, error_by_metric)``.
     ``updated_record`` is a copy of ``record`` with each successful
     verdict's field set. A metric that needed a trajectory, evidence,
-    or image that isn't available is silently skipped (the later
+    spans or image that isn't available is silently skipped (the later
     scorer call reports it N/A, same as any other missing-evidence
     case); that is not an error. A judge call that raises anything (a
     bad reply, or a provider SDK error such as a rate limit, auth
@@ -248,8 +311,8 @@ def run_live_judges(
         spec = LIVE_JUDGE_METRICS[metric_id]
         if spec.record_field in updated:
             continue
-        output = updated.get("output")
-        if not isinstance(output, str) or not output.strip():
+        output = _output_for(spec, updated)
+        if output is None:
             continue
         ctx = _JudgeCallArgs(
             record=updated,
@@ -257,6 +320,7 @@ def run_live_judges(
             trajectory=trajectory,
             evidence=evidence,
             image_path=image_path,
+            spans=spans,
             capturing=capturing,
         )
         try:
@@ -273,6 +337,14 @@ def run_live_judges(
     return updated, rationale, errors
 
 
+def _output_for(spec: LiveJudgeSpec, record: dict[str, Any]) -> str | None:
+    """Return the output to judge, or None when one is needed and there is none."""
+    output = record.get("output")
+    if isinstance(output, str) and output.strip():
+        return output
+    return None if spec.needs_output else ""
+
+
 class _UnreachableProvider:
     """A ``Provider`` that must never actually be called.
 
@@ -280,7 +352,7 @@ class _UnreachableProvider:
     which has to wrap *some* ``Provider``; but ``live_judge_is_possible``
     only ever calls a spec's ``possible`` predicate, which (by every
     predicate's own contract) reads ``ctx.record``/``trajectory``/
-    ``evidence``/``image_path`` only, never ``ctx.capturing``. This
+    ``evidence``/``image_path``/``spans`` only, never ``ctx.capturing``. This
     stands in so no real client/API key is needed just to check a
     precondition.
     """
@@ -305,18 +377,20 @@ def live_judge_is_possible(
     trajectory: str | None,
     image_path: str | None,
     evidence: str | None = None,
+    spans: list[Span] | None = None,
 ) -> bool:
     """Report whether ``run_live_judges`` would actually attempt this metric now.
 
     Checks the exact same preconditions ``run_live_judges`` itself uses
-    (output present, plus the metric's own ``LiveJudgeSpec.possible``) --
-    without making a judge call or needing a real client/API key.
+    (output present if the metric needs it, plus the metric's own
+    ``LiveJudgeSpec.possible``) -- without making a judge call or needing a
+    real client/API key.
     """
     spec = LIVE_JUDGE_METRICS.get(metric_id)
     if spec is None:
         return False
-    output = record.get("output")
-    if not isinstance(output, str) or not output.strip():
+    output = _output_for(spec, record)
+    if output is None:
         return False
     ctx = _JudgeCallArgs(
         record=record,
@@ -324,6 +398,7 @@ def live_judge_is_possible(
         trajectory=trajectory,
         evidence=evidence,
         image_path=image_path,
+        spans=spans,
         capturing=CapturingProvider(_UnreachableProvider()),
     )
     return spec.possible(ctx)

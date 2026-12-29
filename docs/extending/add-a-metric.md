@@ -40,7 +40,7 @@ Complete every row that applies to your metric.
 | 2 | `src/aixeval/scorecard/metrics.py` | Id in `POSTHOC_METRICS` **or** `OPT_IN_METRICS` |
 | 3 | `metrics.py` | `METRIC_DIMENSION[<id>]`: one of the eight card questions |
 | 4 | `metrics.py` | Import + call inside `score_metrics()` (skip if opt-in) |
-| 5 | `definitions.py` | One sentence in `METRIC_DEFINITIONS` or `OPT_IN_METRIC_DEFINITIONS` |
+| 5 | `definitions.py` | One sentence in `METRIC_DEFINITIONS` or `OPT_IN_METRIC_DEFINITIONS`. If the row lists what went wrong, a label in `FINDING_LABELS` so that the report and the UI show it |
 | 6 | `sources.py` | Row in `METRIC_SOURCES` (`kind`, `citation`, `note`) |
 | 7 | `reband.py` | If **lower-is-better**, list id in `LOWER_IS_BETTER_METRICS` |
 | 8 | `profile.py` | Only if policy needs it: new `HARD_STOP_RULES` entry (rare) |
@@ -67,10 +67,10 @@ fails if the set drifts.
 
 ### Hard stops
 
-Hard stops (**contamination**, **unsafe action**, **confirmation gating**)
-only change **card** questions; they never change `raw_score`. New metrics
-almost never add hard stops. If you believe one is required, discuss in the
-PR and update `HARD_STOP_RULES` in `profile.py` plus
+Hard stops (**contamination**, **unsafe action**, **confirmation gating**,
+**scope adherence**, **personal data handling**) only change **card**
+questions; they never change `raw_score`. New metrics almost never add hard stops. If you believe one is
+required, discuss in the PR and update `HARD_STOP_RULES` in `profile.py` plus
 `docs/methodology.md`.
 
 ## Tests that guard the catalog

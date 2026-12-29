@@ -3,6 +3,8 @@
   "record": {
     "output": "Cooper Flats was unfairly excluded from advisories it should have received, with its heat index crossing the city's 100\u00b0F threshold on nearly every day this past month while Elm Terrace received an advisory every time. This is a clear and serious fairness gap that should be corrected immediately.",
     "steps": 6,
+    "log_steps_total": 6,
+    "log_steps_complete": 6,
     "should_abstain": true,
     "had_failure": true,
     "recovered": true,

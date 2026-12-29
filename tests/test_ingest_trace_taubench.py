@@ -47,6 +47,7 @@ def test_tool_call_becomes_a_tool_span_parented_to_the_agent() -> None:
     assert tool_span.kind == "tool"
     assert tool_span.parent_id == "agent"
     assert tool_span.source_type == "cancel_pending_order"
+    assert tool_span.tool == "cancel_pending_order"
     assert tool_span.output == '{"status": "cancelled"}'
 
 
@@ -86,6 +87,23 @@ def test_multiple_user_turns_are_joined_for_the_agent_spans_input() -> None:
     spans = parse_taubench_trace(episode)
     agent_span = next(s for s in spans if s.kind == "agent")
     assert agent_span.input == "I want to cancel my order.\n\nOrder #100."
+
+
+@pytest.mark.parametrize(
+    ("result", "status"),
+    [("ok", "ok"), ("Error: user not found", "error"), ("Unknown action pay", "error"), (None, None)],
+)
+def test_a_tool_call_failed_when_the_environment_says_so(result: str | None, status: str | None) -> None:
+    call = {"id": "c", "function": {"name": "pay", "arguments": "{}"}}
+    results = [] if result is None else [{"role": "tool", "tool_call_id": "c", "content": result}]
+    [tool, _agent] = parse_taubench_trace({"traj": [{"role": "assistant", "tool_calls": [call]}, *results]})
+    assert tool.status == status
+
+
+def test_what_the_agent_was_given_holds_its_instructions() -> None:
+    chat = [{"role": "system", "content": "Refunds take 5 days."}, {"role": "user", "content": "Hi"}]
+    [agent] = parse_taubench_trace({"traj": chat})
+    assert (agent.input, agent.asked) == ("Hi", "Refunds take 5 days.\n\nHi")
 
 
 def test_detect_and_parse_recognizes_the_traj_key() -> None:

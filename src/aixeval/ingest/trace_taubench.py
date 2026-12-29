@@ -37,6 +37,8 @@ from aixeval.ingest.trace import Span, text_or_none, validate_spans
 
 AGENT_SPAN_ID = "agent"
 DEFAULT_AGENT_NAME = "agent"
+# How tau-bench's own environment writes that a call did not work.
+_ERROR_RESULTS = ("Error:", "Unknown action ")
 
 
 def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_AGENT_NAME) -> list[Span]:
@@ -61,16 +63,17 @@ def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_A
         raise ValueError(msg)
     tool_results = _tool_results_by_call_id(traj)
     spans: list[Span] = []
+    system_texts: list[str] = []
     user_texts: list[str] = []
     last_reply: str | None = None
     for index, message in enumerate(traj):
         if not isinstance(message, dict):
             continue
         role = message.get("role")
-        if role == "user":
+        if role in ("system", "user"):
             text = text_or_none(message.get("content"))
             if text:
-                user_texts.append(text)
+                (user_texts if role == "user" else system_texts).append(text)
             continue
         if role != "assistant":
             continue
@@ -90,10 +93,23 @@ def parse_taubench_trace(payload: dict[str, Any], *, agent_name: str = DEFAULT_A
             agent=agent_name,
             input="\n\n".join(user_texts) or None,
             output=last_reply,
+            asked="\n\n".join([*system_texts, *user_texts]) or None,
         )
     )
     validate_spans(spans)
     return spans
+
+
+def replies_taubench(payload: dict[str, Any]) -> list[str]:
+    """Return every text the user read, in order.
+
+    The text of a message that also calls a tool is left out: tau-bench runs
+    the call and never shows that text to its user.
+    """
+    messages = [message for message in payload.get("traj") or [] if isinstance(message, dict)]
+    said = [m for m in messages if m.get("role") == "assistant" and not m.get("tool_calls")]
+    texts = [text_or_none(message.get("content")) for message in said]
+    return [text for text in texts if text and text.strip()]
 
 
 def _tool_spans(message_index: int, tool_calls: list[Any], tool_results: dict[str, str]) -> list[Span]:
@@ -114,9 +130,12 @@ def _tool_spans(message_index: int, tool_calls: list[Any], tool_results: dict[st
                 id=f"tool:{message_index}:{call_index}",
                 kind="tool",
                 parent_id=AGENT_SPAN_ID,
+                status=None if output is None else "error" if output.startswith(_ERROR_RESULTS) else "ok",
                 source_type=name,
                 input=_args_text(function.get("arguments")),
                 output=output,
+                tool=name,
+                name=name,
             )
         )
     return spans

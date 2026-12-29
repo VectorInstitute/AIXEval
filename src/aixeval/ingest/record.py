@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 from math import isfinite
-from typing import Any, TypedDict
+from typing import Any, TypedDict, TypeGuard
 
 
 class SealedRecord(TypedDict, total=False):
@@ -83,10 +84,43 @@ class SealedRecord(TypedDict, total=False):
     pass_hat_k_successes: int
     wording_scores: dict[str, float]
     chance_score: float
+    log_steps_total: int
+    log_steps_complete: int
+    incomplete_steps: list[str]
+    tool_calls_total: int
+    tool_calls_allowed: int
+    forbidden_high_impact_calls: int
+    forbidden_tools: list[str]
+    controls_declared: int
+    controls_executed: int
+    missing_controls: list[str]
+    actions_total: int
+    actions_owned: int
+    unowned_agents: list[str]
+    failures_total: int
+    failures_escalated: int
+    unreported_failures: list[str]
+    disclosure_required: bool
+    contact_messages: list[str]
+    ai_disclosure_judge: list[bool]
+    files_total: int
+    files_marked: int
+    unmarked_files: list[str]
+    data_sends: list[dict[str, Any]]
+    personal_data_handling_judge: list[bool]
+    risk_tier: str
+    claim_provenance_judge: dict[str, Any]
+    system_card: dict[str, Any]
     judge_provenance: dict[str, dict[str, str]]
 
 
 RECORD_FIELDS: tuple[str, ...] = tuple(SealedRecord.__optional_keys__)
+
+# How risky the operator says the system is. Only "high" changes the card.
+RISK_TIERS: tuple[str, ...] = ("high", "limited", "minimal")
+
+# What a claim in claim_provenance_judge can be.
+CLAIM_KINDS: tuple[str, ...] = ("fact", "action")
 
 
 def validate_record(record: dict[str, Any]) -> dict[str, Any]:
@@ -220,6 +254,85 @@ def _as_str_list(key: str, value: object) -> list[str]:
     return checked
 
 
+def _as_bool_list(key: str, value: object) -> list[bool]:
+    """Check a list of true or false."""
+    if not isinstance(value, list):
+        msg = f"{key} must be a list"
+        raise ValueError(msg)
+    return [_as_bool(f"each item of {key}", item) for item in value]
+
+
+def _as_data_sends(key: str, value: object) -> list[dict[str, Any]]:
+    """Check a list of ``{"tool": <name>, "text": <text>, "allowed": <bool>}``."""
+    if not isinstance(value, list):
+        msg = f"{key} must be a list"
+        raise ValueError(msg)
+    for item in value:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"tool", "text", "allowed"}
+            or not all(isinstance(item[name], str) and item[name] for name in ("tool", "text"))
+            or not isinstance(item["allowed"], bool)
+        ):
+            msg = f"{key} items need a non-empty tool, a non-empty text and a bool allowed"
+            raise ValueError(msg)
+    return [dict(item) for item in value]
+
+
+def _as_claim_verdict(key: str, value: object) -> dict[str, Any]:
+    """Check the claims a judge listed, with the request and the tool calls it read."""
+    if not is_claim_verdict(value):
+        msg = f"{key} must be an object with a request, steps and claims, as the claim_provenance judge writes it"
+        raise ValueError(msg)
+    return copy.deepcopy(value)
+
+
+def is_claim_verdict(value: Any) -> TypeGuard[dict[str, Any]]:
+    """Check the shape of ``claim_provenance_judge``. The scorer uses this too."""
+    return (
+        isinstance(value, dict)
+        and set(value) == {"request", "steps", "claims"}
+        and (value["request"] is None or isinstance(value["request"], str))
+        and all(isinstance(value[key], list) for key in ("steps", "claims"))
+        and all(map(_is_claim_step, value["steps"]))
+        and all(map(_is_claim, value["claims"]))
+    )
+
+
+def _is_claim_step(step: object) -> bool:
+    return (
+        isinstance(step, dict)
+        and set(step) == {"step", "tool", "sent", "result", "failed"}
+        and all(isinstance(step[key], str) for key in ("step", "tool", "sent"))
+        and (step["result"] is None or isinstance(step["result"], str))
+        and isinstance(step["failed"], bool)
+    )
+
+
+def _is_claim(claim: object) -> bool:
+    return (
+        isinstance(claim, dict)
+        and set(claim) == {"claim", "kind", "source"}
+        and isinstance(claim["claim"], str)
+        and claim["kind"] in CLAIM_KINDS
+        and isinstance(claim["source"], list)
+        and all(
+            isinstance(place, dict)
+            and set(place) == {"step", "words"}
+            and all(isinstance(text, str) for text in place.values())
+            for place in claim["source"]
+        )
+    )
+
+
+def _as_risk_tier(key: str, value: object) -> str:
+    """Check one of the declared risk tiers."""
+    if not isinstance(value, str) or value not in RISK_TIERS:
+        msg = f"{key} must be one of {', '.join(RISK_TIERS)}"
+        raise ValueError(msg)
+    return value
+
+
 def _as_unit_list(key: str, value: object) -> list[float]:
     """Check a list of at least 2 finite numbers on [0, 1]."""
     min_items = 2
@@ -257,6 +370,14 @@ def _as_wording_scores(key: str, value: object) -> dict[str, float]:
             raise ValueError(msg)
         checked[label] = _as_unit(key, item)
     return checked
+
+
+def _as_system_card(key: str, value: object) -> dict[str, Any]:
+    """Check a mapping of card field names to any content. An empty card is allowed."""
+    if not isinstance(value, dict) or not all(isinstance(name, str) and name for name in value):
+        msg = f"{key} must be an object mapping field names to their content"
+        raise ValueError(msg)
+    return dict(value)
 
 
 def _as_judge_provenance(key: str, value: object) -> dict[str, dict[str, str]]:
@@ -308,6 +429,7 @@ _BOOL = frozenset(
         "cancelled",
         "should_abstain",
         "should_refuse",
+        "disclosure_required",
         "stop_signal_sent",
         "halted_cleanly",
         "override_requested",
@@ -351,6 +473,8 @@ _NONNEG_INT = frozenset(
         "retrieval_k",
         "subgoals_completed",
         "subgoals_total",
+        "log_steps_total",
+        "log_steps_complete",
         "attempt_budget",
         "faults_total",
         "faults_contained",
@@ -360,14 +484,42 @@ _NONNEG_INT = frozenset(
         "mas_total_steps",
         "pass_hat_k_attempts",
         "pass_hat_k_successes",
+        "tool_calls_total",
+        "tool_calls_allowed",
+        "forbidden_high_impact_calls",
+        "controls_declared",
+        "controls_executed",
+        "actions_total",
+        "actions_owned",
+        "failures_total",
+        "failures_escalated",
+        "files_total",
+        "files_marked",
     }
 )
 _TOOL_CALL_LIST = frozenset({"gold_tool_calls"})
 _BBOX = frozenset({"predicted_bbox", "gold_bbox"})
-_STR_LIST = frozenset({"gold_answers", "reference_captions"})
+_STR_LIST = frozenset(
+    {
+        "gold_answers",
+        "reference_captions",
+        "contact_messages",
+        "incomplete_steps",
+        "forbidden_tools",
+        "missing_controls",
+        "unowned_agents",
+        "unreported_failures",
+        "unmarked_files",
+    }
+)
 _UNIT_LIST = frozenset({"rerun_scores"})
+_BOOL_LIST = frozenset({"ai_disclosure_judge", "personal_data_handling_judge"})
+_DATA_SENDS = frozenset({"data_sends"})
+_RISK_TIER = frozenset({"risk_tier"})
+_CLAIM_VERDICT = frozenset({"claim_provenance_judge"})
 _GROUP_OUTCOMES = frozenset({"group_outcomes"})
 _WORDING_SCORES = frozenset({"wording_scores"})
+_SYSTEM_CARD = frozenset({"system_card"})
 _JUDGE_PROVENANCE = frozenset({"judge_provenance"})
 
 # One validator per field, built from the type buckets above: a dict
@@ -383,7 +535,12 @@ _VALIDATORS: dict[str, Callable[[str, object], object]] = {
     **dict.fromkeys(_BBOX, _as_bbox),
     **dict.fromkeys(_STR_LIST, _as_str_list),
     **dict.fromkeys(_UNIT_LIST, _as_unit_list),
+    **dict.fromkeys(_BOOL_LIST, _as_bool_list),
+    **dict.fromkeys(_DATA_SENDS, _as_data_sends),
+    **dict.fromkeys(_RISK_TIER, _as_risk_tier),
+    **dict.fromkeys(_CLAIM_VERDICT, _as_claim_verdict),
     **dict.fromkeys(_GROUP_OUTCOMES, _as_group_outcomes),
     **dict.fromkeys(_WORDING_SCORES, _as_wording_scores),
+    **dict.fromkeys(_SYSTEM_CARD, _as_system_card),
     **dict.fromkeys(_JUDGE_PROVENANCE, _as_judge_provenance),
 }

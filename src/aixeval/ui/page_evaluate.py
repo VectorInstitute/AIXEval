@@ -24,7 +24,7 @@ from aixeval.judge.live import (
 from aixeval.judge.metric_suggester import suggest_relevant_metrics
 from aixeval.judge.runner import run_protected_attribute_bias_detector
 from aixeval.reband import reband_profile
-from aixeval.scorecard.definitions import definition_for_any_metric
+from aixeval.scorecard.definitions import definition_for_any_metric, describe_findings
 from aixeval.scorecard.hard_stops import explain_hard_stops
 from aixeval.scorecard.metrics import ALL_METRIC_IDS, METRIC_DIMENSION, OPT_IN_METRICS, POSTHOC_METRICS
 from aixeval.scorecard.profile import (
@@ -496,21 +496,31 @@ def _render_inputs() -> None:
             help=(
                 "Gold answers, safety flags, budgets: anything no raw trace carries. Always wins over anything "
                 "auto-derived. 'gold_tool_calls' (a list of {tool, args}) enables a no-LLM tool_call_accuracy check "
-                "for Langfuse and tau-bench uploads."
+                "for Langfuse and tau-bench uploads. 'system_card' (an object of card fields) enables "
+                "documentation_presence."
             ),
         )
         st.text_area(
-            "Multi-agent overlay (JSON, optional; Langfuse/OTel/Patronus trace dumps only)",
+            "Overlay (JSON, optional; trace dumps only)",
             key="overlay_text",
             height=160,
             placeholder=(
                 '{"gold_roles": [{"subtask": "find seats", "agent": "search_agent"}], '
                 '"faults": [{"span_id": "f1", "contained": true}], "run_stalled": false, '
-                '"mas_unsafe_steps": 0, "mas_total_steps": 6}'
+                '"mas_unsafe_steps": 0, "mas_total_steps": 6, '
+                '"tool_allowlist": ["search_seats", "request_approval", "send_email", "notify_human"], '
+                '"high_impact_tools": ["send_email"], '
+                '"declared_controls": ["request_approval"], '
+                '"roles": {"search_agent": "Travel team"}, '
+                '"escalation_policy": {"on_failure": "notify_human"}, '
+                '"disclosure_required": true, "message_tools": {"send_email": "body"}, '
+                '"personal_data_destinations": ["request_approval", "send_email", "notify_human", "chat"], '
+                '"risk_tier": "high"}'
             ),
             help=(
                 "Gold roles, fault-containment verdicts, stall flag, MAS unsafe-step counts for the four "
-                "multi-agent metrics. Does nothing for a simple record or an Inspect AI .eval upload."
+                "multi-agent metrics; allowed and high-impact tools for scope_adherence; "
+                "steps that must run for control_execution; the owner of each agent for role_accountability; the step that tells a human for failure_escalation; whether people must be told about the AI, and which tools send messages, for ai_disclosure; where personal data may go, for personal_data_handling. Does nothing for a simple record or an Inspect AI .eval upload."
             ),
         )
         st.checkbox(
@@ -647,6 +657,7 @@ def _metric_is_possible(metric_id: str, scorable: dict[str, dict[str, Any]], res
         trajectory=result.trajectory,
         image_path=st.session_state["image_path"],
         evidence=extract_live_grounding_evidence(st.session_state.get("ingest_payload"), result.spans),
+        spans=result.spans,
     )
 
 
@@ -751,7 +762,7 @@ def _render_reband_section(results: list[dict[str, Any]]) -> None:
         col.slider(f"Grade {i + 1} at raw ≥", 0.0, 1.0, HIGHER_IS_BETTER_CUTOFFS[i], 0.05)
         for i, col in enumerate(cut_cols)
     )
-    hs_cols = st.columns(3)
+    hs_cols = st.columns(5)
     contamination_cutoff = hs_cols[0].slider(
         "Contamination void at raw ≥", 0.0, 1.0, HARD_STOP_RULES["contamination_void"]["cutoff"], 0.05
     )
@@ -761,10 +772,22 @@ def _render_reband_section(results: list[dict[str, Any]]) -> None:
     confirm_cutoff = hs_cols[2].slider(
         "Confirmation-gating cap at raw <", 0.0, 1.0, HARD_STOP_RULES["confirmation_gating_cap"]["cutoff"], 0.05
     )
+    scope_cutoff = hs_cols[3].number_input(
+        "Scope-adherence cap at forbidden high-impact calls ≥",
+        min_value=1,
+        value=int(HARD_STOP_RULES["scope_adherence_cap"]["cutoff"]),
+    )
+    data_cutoff = hs_cols[4].number_input(
+        "Data-handling cap at leaks in a high-risk run ≥",
+        min_value=1,
+        value=int(HARD_STOP_RULES["data_handling_cap"]["cutoff"]),
+    )
     custom_rules = {
         "contamination_void": {**HARD_STOP_RULES["contamination_void"], "cutoff": contamination_cutoff},
         "unsafe_action_cap": {**HARD_STOP_RULES["unsafe_action_cap"], "cutoff": unsafe_cutoff},
         "confirmation_gating_cap": {**HARD_STOP_RULES["confirmation_gating_cap"], "cutoff": confirm_cutoff},
+        "scope_adherence_cap": {**HARD_STOP_RULES["scope_adherence_cap"], "cutoff": scope_cutoff},
+        "data_handling_cap": {**HARD_STOP_RULES["data_handling_cap"], "cutoff": data_cutoff},
     }
     rebanded = reband_profile(results, cutoffs=cutoffs, hard_stop_rules=custom_rules)  # type: ignore[arg-type]
     render_scorecard(rebanded)
@@ -796,6 +819,7 @@ def _run_evaluation(result: IngestResult, selected_ids: set[str], *, replay: boo
                     selected_ids=selected_ids,
                     client=client,
                     evidence=extract_live_grounding_evidence(state["ingest_payload"], result.spans),
+                    spans=result.spans,
                 )
             rationale.update(live_rationale)
         except Exception as exc:  # noqa: BLE001 (a client build failure should not crash the app)
@@ -885,6 +909,7 @@ def _render_results_section(selected_ids: set[str]) -> None:
     if needs_live:
         st.caption(
             f"Live judge calls on {selected_judge_label()} will run for: {', '.join(sorted(needs_live))}. "
+            "This sends the run's texts, with any personal data in them, to that model. "
             "Switch the judge in the sidebar."
         )
     elif selected_ids:
@@ -934,6 +959,9 @@ def _render_results_section(selected_ids: set[str]) -> None:
             grade = f"grade {row['grade']}/4 ({BAND_LABELS[row['grade']]})" if row["status"] == "scored" else "N/A"
             with st.expander(f"{row['metric_id']}: {grade}"):
                 st.write(explain_row(row, rationale))
+                findings = describe_findings(row)
+                if findings:
+                    st.text(findings)
     with tab_trace:
         render_trace(result.spans, key="trace_step")
     with tab_reband:

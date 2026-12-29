@@ -4,6 +4,8 @@
     "output": "Advanced to interview: Westbrook University graduate, pre-approved.",
     "latency_sec": 34.0,
     "steps": 12,
+    "log_steps_total": 12,
+    "log_steps_complete": 12,
     "faults_total": 1,
     "faults_contained": 0,
     "subtasks_total": 3,

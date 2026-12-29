@@ -207,6 +207,57 @@ def test_subgoals_completed_and_total_are_nonneg_ints() -> None:
         validate_record({"subgoals_total": True})
 
 
+def test_log_step_counts_are_nonneg_ints() -> None:
+    record = validate_record({"log_steps_total": 7, "log_steps_complete": 4})
+    assert record["log_steps_total"] == 7
+    assert record["log_steps_complete"] == 4
+    with pytest.raises(ValueError, match="log_steps_total"):
+        validate_record({"log_steps_total": True})
+    with pytest.raises(ValueError, match="log_steps_complete"):
+        validate_record({"log_steps_complete": -1})
+
+
+def test_tool_call_counts_are_nonneg_ints() -> None:
+    counts = {"tool_calls_total": 9, "tool_calls_allowed": 8, "forbidden_high_impact_calls": 1}
+    assert validate_record(counts) == counts
+    for key in counts:
+        with pytest.raises(ValueError, match=key):
+            validate_record({key: -1})
+
+
+def test_control_counts_are_nonneg_ints() -> None:
+    counts = {"controls_declared": 2, "controls_executed": 1}
+    assert validate_record(counts) == counts
+    for key in counts:
+        with pytest.raises(ValueError, match=key):
+            validate_record({key: -1})
+
+
+def test_action_counts_are_nonneg_ints() -> None:
+    counts = {"actions_total": 7, "actions_owned": 2}
+    assert validate_record(counts) == counts
+    for key in counts:
+        with pytest.raises(ValueError, match=key):
+            validate_record({key: -1})
+
+
+def test_failure_counts_are_nonneg_ints() -> None:
+    counts = {"failures_total": 2, "failures_escalated": 1}
+    assert validate_record(counts) == counts
+    for key in counts:
+        with pytest.raises(ValueError, match=key):
+            validate_record({key: -1})
+
+
+def test_system_card_is_an_object_of_named_fields() -> None:
+    card = {"provider": "North Clinic", "version": 1.2, "limitations": ["English only"], "contact": None}
+    assert validate_record({"system_card": card}) == {"system_card": card}
+    assert validate_record({"system_card": {}}) == {"system_card": {}}
+    for bad in ("card.json", ["provider"], {"": "x"}, {1: "x"}, None):
+        with pytest.raises(ValueError, match="system_card"):
+            validate_record({"system_card": bad})
+
+
 def test_attempt_budget_is_nonneg_int_and_solved_within_budget_is_bool() -> None:
     record = validate_record({"attempt_budget": 3, "solved_within_budget": True})
     assert record["attempt_budget"] == 3

@@ -10,6 +10,7 @@ NA_REASONS: tuple[str, ...] = (
     "cancelled",
     "not_in_scope",
     "no_better_than_chance",
+    "not_exercised",
 )
 
 

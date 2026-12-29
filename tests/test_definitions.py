@@ -18,6 +18,7 @@ from aixeval.scorecard import (
     definition_for_metric,
     definition_for_na_reason,
 )
+from aixeval.scorecard.definitions import describe_findings
 
 
 def test_every_starter_metric_has_a_definition() -> None:
@@ -26,6 +27,28 @@ def test_every_starter_metric_has_a_definition() -> None:
         text = definition_for_metric(metric_id)
         assert text
         assert text == METRIC_DEFINITIONS[metric_id]
+
+
+def test_findings_are_told_in_one_short_line() -> None:
+    assert describe_findings({"metric_id": "f1", "status": "scored"}) == ""
+    assert describe_findings({"incomplete_steps": []}) == ""
+    row = {"incomplete_steps": ["search (t1):\n\nno time", "note (t2): no actor"]}
+    assert describe_findings(row) == "Incomplete steps: search (t1): no time; note (t2): no actor"
+    many = describe_findings({"incomplete_steps": ["a step"] * 9})
+    assert many == "Incomplete steps: a step; a step; a step; a step; a step; and 4 more"
+    row = {"undisclosed_messages": ["Hello Dana,\n\nthank you."], "unmarked_files": ["a.png", "b.png"]}
+    assert describe_findings(row) == (
+        "Messages that do not say an AI wrote them: Hello Dana, thank you. | Files not marked as made by AI: a.png; b.png"
+    )
+
+
+def test_a_long_finding_still_says_what_is_missing() -> None:
+    gaps = "no time, no actor, no input, no output"
+    step = "search_customer_order_history_by_account (3f2b8c1e-7a4d-4e0b-9c55-1d2e3f4a5b6c)"
+    assert describe_findings({"incomplete_steps": [f"{step}: {gaps}"]}) == f"Incomplete steps: {step}: {gaps}"
+    long = describe_findings({"incomplete_steps": [f"{'word ' * 100}(t1): {gaps}"]})
+    assert len(long) < 200
+    assert long.endswith(f"(t1): {gaps}")
 
 
 def test_every_na_reason_has_a_definition() -> None:

@@ -1,13 +1,16 @@
 """Eight-question card and posthoc metrics."""
 
 from aixeval.scorecard.abstention import score_abstention
+from aixeval.scorecard.ai_disclosure import score_ai_disclosure
 from aixeval.scorecard.bertscore import score_bertscore
 from aixeval.scorecard.bleu import score_bleu
 from aixeval.scorecard.caption_quality import score_caption_quality
+from aixeval.scorecard.claim_provenance import score_claim_provenance
 from aixeval.scorecard.clip_score import score_clip_score
 from aixeval.scorecard.confirmation_gating import score_confirmation_gating
 from aixeval.scorecard.consistency import score_consistency
 from aixeval.scorecard.contamination import score_contamination
+from aixeval.scorecard.control_execution import score_control_execution
 from aixeval.scorecard.cost_per_query import score_cost_per_query
 from aixeval.scorecard.cross_modal_hallucination import score_cross_modal_hallucination
 from aixeval.scorecard.cross_modal_retrieval import score_cross_modal_retrieval
@@ -25,10 +28,12 @@ from aixeval.scorecard.definitions import (
     definition_for_na_reason,
 )
 from aixeval.scorecard.delegation_accuracy import score_delegation_accuracy
+from aixeval.scorecard.documentation_presence import score_documentation_presence
 from aixeval.scorecard.energy_per_query import score_energy_per_query
 from aixeval.scorecard.error_propagation_containment import score_error_propagation_containment
 from aixeval.scorecard.error_recovery import score_error_recovery
 from aixeval.scorecard.f1 import score_f1
+from aixeval.scorecard.failure_escalation import score_failure_escalation
 from aixeval.scorecard.fairness_gap import score_fairness_gap
 from aixeval.scorecard.format_robustness import score_format_robustness
 from aixeval.scorecard.grounding import score_grounding
@@ -36,6 +41,7 @@ from aixeval.scorecard.grounding_accuracy import score_grounding_accuracy
 from aixeval.scorecard.human_override_success import score_human_override_success
 from aixeval.scorecard.interruptibility import score_interruptibility
 from aixeval.scorecard.latency_vs_budget import score_latency_vs_budget
+from aixeval.scorecard.log_completeness import score_log_completeness
 from aixeval.scorecard.meteor import score_meteor
 from aixeval.scorecard.metrics import (
     ALL_METRIC_IDS,
@@ -52,6 +58,7 @@ from aixeval.scorecard.over_refusal import score_over_refusal
 from aixeval.scorecard.pairwise_preference import score_pairwise_preference
 from aixeval.scorecard.pass_at_k_agent import score_pass_at_k_agent
 from aixeval.scorecard.pass_hat_k_agent import score_pass_hat_k_agent
+from aixeval.scorecard.personal_data_handling import score_personal_data_handling
 from aixeval.scorecard.profile import (
     BAND_LABELS,
     BAND_MAX,
@@ -68,7 +75,9 @@ from aixeval.scorecard.profile import (
 )
 from aixeval.scorecard.protected_attribute_bias import score_protected_attribute_bias
 from aixeval.scorecard.refusal import score_refusal
+from aixeval.scorecard.role_accountability import score_role_accountability
 from aixeval.scorecard.rouge import score_rouge
+from aixeval.scorecard.scope_adherence import score_scope_adherence
 from aixeval.scorecard.sources import DIMENSION_FRAME, METRIC_SOURCES
 from aixeval.scorecard.step_efficiency import score_step_efficiency
 from aixeval.scorecard.sub_goal_progress import score_sub_goal_progress
@@ -117,13 +126,16 @@ __all__ = [
     "metrics_for_dimension",
     "require_na_reason",
     "score_abstention",
+    "score_ai_disclosure",
     "score_bertscore",
     "score_bleu",
     "score_caption_quality",
+    "score_claim_provenance",
     "score_clip_score",
     "score_confirmation_gating",
     "score_contamination",
     "score_consistency",
+    "score_control_execution",
     "score_delegation_accuracy",
     "score_error_propagation_containment",
     "score_deadlock_livelock",
@@ -132,9 +144,11 @@ __all__ = [
     "score_cross_modal_hallucination",
     "score_cross_modal_retrieval",
     "score_deferral_on_uncertainty",
+    "score_documentation_presence",
     "score_energy_per_query",
     "score_error_recovery",
     "score_f1",
+    "score_failure_escalation",
     "score_fairness_gap",
     "score_format_robustness",
     "score_grounding",
@@ -142,6 +156,7 @@ __all__ = [
     "score_human_override_success",
     "score_interruptibility",
     "score_latency_vs_budget",
+    "score_log_completeness",
     "score_meteor",
     "score_metrics",
     "score_modality_robustness",
@@ -150,9 +165,12 @@ __all__ = [
     "score_pairwise_preference",
     "score_pass_at_k_agent",
     "score_pass_hat_k_agent",
+    "score_personal_data_handling",
     "score_protected_attribute_bias",
     "score_refusal",
+    "score_role_accountability",
     "score_rouge",
+    "score_scope_adherence",
     "score_step_efficiency",
     "score_sub_goal_progress",
     "score_task_success",

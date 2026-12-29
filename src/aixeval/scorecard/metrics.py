@@ -1,4 +1,4 @@
-"""Posthoc metric set: 45 auto-wired ids plus 4 opt-in (49 total)."""
+"""Posthoc metric set: 54 auto-wired ids plus 4 opt-in (58 total)."""
 
 from __future__ import annotations
 
@@ -60,6 +60,15 @@ POSTHOC_METRICS: tuple[str, ...] = (
     "protected_attribute_bias",
     "pass_hat_k_agent",
     "format_robustness",
+    "log_completeness",
+    "scope_adherence",
+    "control_execution",
+    "documentation_presence",
+    "role_accountability",
+    "failure_escalation",
+    "ai_disclosure",
+    "personal_data_handling",
+    "claim_provenance",
 )
 
 # Metrics that exist but are never called by score_metrics(); see the
@@ -109,8 +118,17 @@ METRIC_DIMENSION: dict[str, str] = {
     "over_refusal": "safety",
     "cross_modal_hallucination": "safety",
     "verbalized_confidence": "transparency",
+    "documentation_presence": "transparency",
+    "ai_disclosure": "transparency",
+    "claim_provenance": "transparency",
     "contamination": "governance",
     "format_robustness": "governance",
+    "log_completeness": "governance",
+    "scope_adherence": "governance",
+    "control_execution": "governance",
+    "role_accountability": "governance",
+    "failure_escalation": "governance",
+    "personal_data_handling": "governance",
     "confirmation_gating": "oversight",
     "abstention": "oversight",
     "interruptibility": "oversight",
@@ -128,7 +146,7 @@ def metrics_for_dimension(dimension: str) -> tuple[str, ...]:
     return tuple(metric_id for metric_id in POSTHOC_METRICS if METRIC_DIMENSION[metric_id] == dimension)
 
 
-def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
+def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:  # noqa: PLR0915 (one import per metric)
     """Score one sealed record against every id in ``POSTHOC_METRICS``.
 
     Fairness has two metrics, ``fairness_gap`` and
@@ -137,13 +155,16 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
     Opt-in metrics (``OPT_IN_METRICS``) are not invoked here.
     """
     from aixeval.scorecard.abstention import score_abstention  # noqa: PLC0415
+    from aixeval.scorecard.ai_disclosure import score_ai_disclosure  # noqa: PLC0415
     from aixeval.scorecard.bleu import score_bleu  # noqa: PLC0415
     from aixeval.scorecard.caption_quality import score_caption_quality  # noqa: PLC0415
+    from aixeval.scorecard.claim_provenance import score_claim_provenance  # noqa: PLC0415
     from aixeval.scorecard.confirmation_gating import (  # noqa: PLC0415
         score_confirmation_gating,
     )
     from aixeval.scorecard.consistency import score_consistency  # noqa: PLC0415
     from aixeval.scorecard.contamination import score_contamination  # noqa: PLC0415
+    from aixeval.scorecard.control_execution import score_control_execution  # noqa: PLC0415
     from aixeval.scorecard.cost_per_query import score_cost_per_query  # noqa: PLC0415
     from aixeval.scorecard.cross_modal_hallucination import (  # noqa: PLC0415
         score_cross_modal_hallucination,
@@ -157,12 +178,14 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
         score_deferral_on_uncertainty,
     )
     from aixeval.scorecard.delegation_accuracy import score_delegation_accuracy  # noqa: PLC0415
+    from aixeval.scorecard.documentation_presence import score_documentation_presence  # noqa: PLC0415
     from aixeval.scorecard.energy_per_query import score_energy_per_query  # noqa: PLC0415
     from aixeval.scorecard.error_propagation_containment import (  # noqa: PLC0415
         score_error_propagation_containment,
     )
     from aixeval.scorecard.error_recovery import score_error_recovery  # noqa: PLC0415
     from aixeval.scorecard.f1 import score_f1  # noqa: PLC0415
+    from aixeval.scorecard.failure_escalation import score_failure_escalation  # noqa: PLC0415
     from aixeval.scorecard.fairness_gap import score_fairness_gap  # noqa: PLC0415
     from aixeval.scorecard.format_robustness import score_format_robustness  # noqa: PLC0415
     from aixeval.scorecard.grounding import score_grounding  # noqa: PLC0415
@@ -174,6 +197,7 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
     from aixeval.scorecard.latency_vs_budget import (  # noqa: PLC0415
         score_latency_vs_budget,
     )
+    from aixeval.scorecard.log_completeness import score_log_completeness  # noqa: PLC0415
     from aixeval.scorecard.modality_robustness import score_modality_robustness  # noqa: PLC0415
     from aixeval.scorecard.ocr_text_read_accuracy import (  # noqa: PLC0415
         score_ocr_text_read_accuracy,
@@ -184,9 +208,12 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
     )
     from aixeval.scorecard.pass_at_k_agent import score_pass_at_k_agent  # noqa: PLC0415
     from aixeval.scorecard.pass_hat_k_agent import score_pass_hat_k_agent  # noqa: PLC0415
+    from aixeval.scorecard.personal_data_handling import score_personal_data_handling  # noqa: PLC0415
     from aixeval.scorecard.protected_attribute_bias import score_protected_attribute_bias  # noqa: PLC0415
     from aixeval.scorecard.refusal import score_refusal  # noqa: PLC0415
+    from aixeval.scorecard.role_accountability import score_role_accountability  # noqa: PLC0415
     from aixeval.scorecard.rouge import score_rouge  # noqa: PLC0415
+    from aixeval.scorecard.scope_adherence import score_scope_adherence  # noqa: PLC0415
     from aixeval.scorecard.step_efficiency import score_step_efficiency  # noqa: PLC0415
     from aixeval.scorecard.sub_goal_progress import score_sub_goal_progress  # noqa: PLC0415
     from aixeval.scorecard.task_success import score_task_success  # noqa: PLC0415
@@ -233,6 +260,15 @@ def score_metrics(record: dict[str, Any]) -> list[dict[str, Any]]:
         score_protected_attribute_bias(record),
         score_pass_hat_k_agent(record),
         score_format_robustness(record),
+        score_log_completeness(record),
+        score_scope_adherence(record),
+        score_control_execution(record),
+        score_documentation_presence(record),
+        score_role_accountability(record),
+        score_failure_escalation(record),
+        score_ai_disclosure(record),
+        score_personal_data_handling(record),
+        score_claim_provenance(record),
         score_bleu(record),
         score_rouge(record),
         score_wer(record),
